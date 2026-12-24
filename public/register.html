@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account | LG9 – Brief 33: Warehouse Inventory</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-page="register">
+  <div class="auth-wrapper">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-chip">Group LG9 &bull; Brief 33</div>
+        <h1>Create Warehouse Operator Account</h1>
+        <p>
+          Passwords are automatically hashed with <code>bcryptjs</code> (Role 1) before saving to MongoDB Atlas, and role permissions are enforced via signed JWTs (Roles 2 &amp; 3).
+        </p>
+
+        <div class="rule-list">
+          <div class="rule-item">
+            <strong>Staff Account</strong>
+            <span>Can create/view bins &amp; items and add incoming stock within bin capacity limits.</span>
+          </div>
+          <div class="rule-item">
+            <strong>Supervisor Account</strong>
+            <span>Full access including removing/dispatching stock (<code>PATCH /remove-stock</code>) and deleting stocked items.</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size: 0.82rem; color: var(--muted);">
+        Role 1: Patchigolla Lakshman (252U1R9120) &bull; Registration &amp; Password Hashing
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <h2>Create an account</h2>
+        <p class="subtitle">Register as Warehouse Staff or Supervisor</p>
+
+        <div id="authAlert" class="alert-banner"></div>
+
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label for="regName">Full Name</label>
+            <input id="regName" type="text" placeholder="e.g. Patchigolla Lakshman" required />
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input id="regEmail" type="email" placeholder="you@warehouse.com" required />
+          </div>
+
+          <div class="form-group">
+            <label>Select Warehouse Role</label>
+            <div class="role-cards" id="roleCards">
+              <label class="role-option active" data-role="staff">
+                <input type="radio" name="role" value="staff" checked />
+                <div class="r-title">Staff</div>
+                <div class="r-desc">Add stock &amp; manage records</div>
+              </label>
+              <label class="role-option" data-role="supervisor">
+                <input type="radio" name="role" value="supervisor" />
+                <div class="r-title">Supervisor</div>
+                <div class="r-desc">Authorized to remove stock</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regPassword">Password (min 6 characters)</label>
+            <div class="input-wrap">
+              <input id="regPassword" type="password" placeholder="At least 6 characters" required />
+              <button type="button" class="pw-toggle" data-target="regPassword">Show</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regConfirmPassword">Confirm Password</label>
+            <div class="input-wrap">
+              <input id="regConfirmPassword" type="password" placeholder="Re-enter password" required />
+              <button type="button" class="pw-toggle" data-target="regConfirmPassword">Show</button>
+            </div>
+          </div>
+
+          <button id="registerBtn" type="submit" class="btn btn-primary btn-block" style="margin-top: 8px;">
+            Create Account
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="/login">Sign in here</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

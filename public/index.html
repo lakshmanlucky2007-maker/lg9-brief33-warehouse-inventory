@@ -3,259 +3,375 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LG9 – Brief 33: Warehouse Inventory</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .container { max-width: 1160px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #0ea5e933; color: var(--accent); border: 1px solid #38bdf855; }
-    .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h3 { margin: 0 0 10px; font-size: 1.05rem; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    input, select, button { width: 100%; padding: 9px 11px; margin-bottom: 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
-    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; }
-    button:hover { background: #0369a1; }
-    button.secondary { background: #334155; }
-    button.danger { background: #b91c1c; }
-    .alert { padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; display: none; font-size: 0.92rem; }
-    .alert.ok { display: block; background: #14532d88; border: 1px solid var(--success); }
-    .alert.err { display: block; background: #7f1d1d88; border: 1px solid var(--danger); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .bar { height: 8px; background: #0f172a; border-radius: 4px; overflow: hidden; margin-top: 4px; }
-    .bar-fill { height: 100%; background: var(--accent); }
-    .actions { display: flex; gap: 6px; }
-    .actions input { width: 70px; margin: 0; padding: 6px; }
-    .actions button { width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
-  </style>
+  <title>Dashboard | LG9 – Brief 33: Warehouse Inventory</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
+  <div class="app-shell" id="appShell" style="visibility: hidden;">
+    <!-- Sidebar -->
+    <aside class="sidebar">
       <div>
-        <h1>LG9 – Brief 33: Warehouse Inventory</h1>
-        <div class="sub">Main records: <b>items</b>, <b>bins</b> &bull; Connected to MongoDB Atlas</div>
-      </div>
-      <div id="userStatus" class="badge">Not Logged In</div>
-    </header>
+        <div class="sidebar-brand">
+          <h2>LG9 Warehouse</h2>
+          <span>Brief 33 &bull; Inventory Control</span>
+        </div>
 
-    <div class="rules">
-      <div class="card"><b>Access Rule (Role 3):</b><div class="sub">Only <code>supervisor</code> users can remove stock.</div></div>
-      <div class="card"><b>Limit Rule (Role 4):</b><div class="sub">A bin has a strict capacity limit (<code>currentLoad &le; capacity</code>).</div></div>
-      <div class="card"><b>Data Rule (Role 5):</b><div class="sub">Item stock cannot go negative (<code>quantity &ge; 0</code>).</div></div>
-    </div>
-
-    <div id="alertBox" class="alert"></div>
-
-    <div class="grid-2" id="authSection">
-      <div class="card">
-        <h3>Role 1: Register User</h3>
-        <input id="regName" placeholder="Full Name" />
-        <input id="regEmail" type="email" placeholder="Email Address" />
-        <input id="regPass" type="password" placeholder="Password (min 6 chars)" />
-        <select id="regRole">
-          <option value="staff">Role: Staff</option>
-          <option value="supervisor">Role: Supervisor</option>
-        </select>
-        <button onclick="register()">Register Account</button>
+        <nav class="nav-list">
+          <button class="nav-btn active" data-view="overview">
+            <span>Overview</span>
+          </button>
+          <button class="nav-btn" data-view="bins">
+            <span>Storage Bins</span>
+            <span class="nav-count" id="navBinsCount">0</span>
+          </button>
+          <button class="nav-btn" data-view="items">
+            <span>Inventory Items</span>
+            <span class="nav-count" id="navItemsCount">0</span>
+          </button>
+          <button class="nav-btn" data-view="rules">
+            <span>Rules &amp; LG9 Team</span>
+          </button>
+        </nav>
       </div>
 
-      <div class="card">
-        <h3>Role 2: Login &amp; Get JWT</h3>
-        <input id="logEmail" type="email" placeholder="Email Address" />
-        <input id="logPass" type="password" placeholder="Password" />
-        <button onclick="login()">Login</button>
-        <button class="secondary" onclick="logout()">Logout</button>
+      <div class="user-box">
+        <div class="user-meta">
+          <div class="user-name" id="sidebarUserName">Loading...</div>
+          <div class="user-email" id="sidebarUserEmail"></div>
+          <span class="role-pill" id="sidebarUserRole">staff</span>
+        </div>
+        <button id="logoutBtn" class="btn btn-secondary btn-block btn-sm">Sign Out</button>
       </div>
-    </div>
+    </aside>
 
-    <div class="grid-2">
-      <div class="card">
-        <h3>Role 4: Create Storage Bin</h3>
-        <input id="binCode" placeholder="Bin Code (e.g. BIN-A1)" />
-        <input id="binZone" placeholder="Zone (e.g. Zone A)" value="Zone A" />
-        <input id="binCap" type="number" min="1" placeholder="Capacity Limit (e.g. 50)" />
-        <button onclick="createBin()">Create Bin</button>
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Warehouse Overview</h1>
+          <div class="muted" id="pageSubtitle">Real-time bin capacity &amp; item stock overview</div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-secondary btn-sm" id="refreshBtn">Refresh Data</button>
+          <button class="btn btn-secondary btn-sm" id="quickNewBinBtn">+ New Bin</button>
+          <button class="btn btn-primary btn-sm" id="quickNewItemBtn">+ New Item</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h3>Role 4: Create Inventory Item</h3>
-        <input id="itemName" placeholder="Item Name" />
-        <input id="itemSku" placeholder="SKU (e.g. SKU-101)" />
-        <input id="itemQty" type="number" placeholder="Initial Quantity (e.g. 10)" value="0" />
-        <select id="itemBin"><option value="">-- Login to load Bins --</option></select>
-        <button onclick="createItem()">Create Item</button>
+      <!-- VIEW 1: OVERVIEW -->
+      <section class="view-section active" id="view-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Storage Bins</div>
+            <div class="kpi-value" id="kpiTotalBins">0</div>
+            <div class="kpi-sub">Active warehouse racks</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Inventory SKUs</div>
+            <div class="kpi-value" id="kpiTotalItems">0</div>
+            <div class="kpi-sub" id="kpiLowStockSub">0 empty items</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Stock Units</div>
+            <div class="kpi-value" id="kpiTotalStock">0</div>
+            <div class="kpi-sub" id="kpiTotalCapSub">of 0 max capacity</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Capacity Utilization</div>
+            <div class="kpi-value" id="kpiUtilization">0%</div>
+            <div class="kpi-sub">Enforced by Limit Rule</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Active Business Rules</h3>
+          </div>
+          <div class="kpi-grid" style="margin-bottom: 0;">
+            <div class="rule-item">
+              <strong>Access Rule (Role 3)</strong>
+              <span>Only <code>supervisor</code> users can remove stock (<code>PATCH /remove-stock</code> returns <code>403</code> for staff).</span>
+            </div>
+            <div class="rule-item">
+              <strong>Limit Rule (Role 4)</strong>
+              <span>Every bin enforces <code>currentLoad &le; capacity</code> (overflow returns <code>400</code>).</span>
+            </div>
+            <div class="rule-item">
+              <strong>Data Rule (Role 5)</strong>
+              <span>Item stock can never go negative (<code>quantity &ge; 0</code>, over-removal returns <code>400</code>).</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Recent Session Activity</h3>
+            <button class="btn btn-secondary btn-sm" id="clearLogBtn">Clear</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Action</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody id="activityLogBody">
+                <tr><td colspan="3" class="empty-state">Session started — actions and rule checks appear here.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: STORAGE BINS -->
+      <section class="view-section" id="view-bins">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Storage Bins (Main Record #1)</h3>
+            <button class="btn btn-primary btn-sm" id="openCreateBinBtn">+ Create Bin</button>
+          </div>
+
+          <div class="toolbar">
+            <input id="binSearchInput" type="text" placeholder="Search code, zone, or description..." />
+            <select id="binZoneFilter">
+              <option value="">All Zones</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bin Code</th>
+                  <th>Zone</th>
+                  <th>Description</th>
+                  <th>Load / Capacity</th>
+                  <th>Available</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="binsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: INVENTORY ITEMS -->
+      <section class="view-section" id="view-items">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Inventory Items &amp; Stock Control (Main Record #2)</h3>
+            <button class="btn btn-primary btn-sm" id="openCreateItemBtn">+ Create Item</button>
+          </div>
+
+          <div class="toolbar">
+            <input id="itemSearchInput" type="text" placeholder="Search item name or SKU..." />
+            <select id="itemBinFilter">
+              <option value="">All Bins</option>
+            </select>
+            <select id="itemCategoryFilter">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Item Name</th>
+                  <th>Category</th>
+                  <th>Assigned Bin</th>
+                  <th>Stock</th>
+                  <th>Stock Operations &amp; CRUD</th>
+                </tr>
+              </thead>
+              <tbody id="itemsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: RULES & TEAM -->
+      <section class="view-section" id="view-rules">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Authenticated Session &amp; API Health</h3>
+            <button class="btn btn-secondary btn-sm" id="pingHealthBtn">Check /api/health</button>
+          </div>
+          <div id="sessionSummaryBox" class="rule-item"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Group LG9 – Brief 33 Role Ownership</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Student Name</th>
+                  <th>Reg. No.</th>
+                  <th>Responsibilities</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Role 1</strong></td>
+                  <td>Patchigolla Lakshman</td>
+                  <td><code>252U1R9120</code></td>
+                  <td>Server setup, MongoDB Atlas connection, <code>.env</code>, User model, register &amp; bcrypt password hashing</td>
+                </tr>
+                <tr>
+                  <td><strong>Role 2</strong></td>
+                  <td>Neeradi Pranitha</td>
+                  <td><code>252U1R9110</code></td>
+                  <td>Login endpoint (<code>POST /api/auth/login</code>) and signed JWT token generation</td>
+                </tr>
+                <tr>
+                  <td><strong>Role 3</strong></td>
+                  <td>Parimishetti Sri Sai Ram</td>
+                  <td><code>252U1R9119</code></td>
+                  <td>Bearer JWT auth middleware (<code>protect</code>) &amp; <strong>Access Rule</strong> (Only supervisors can remove stock)</td>
+                </tr>
+                <tr>
+                  <td><strong>Role 4</strong></td>
+                  <td>Pappireddy Charan Reddy</td>
+                  <td><code>252U1R9118</code></td>
+                  <td>Full CRUD on <code>bins</code> &amp; <code>items</code>, stock adjustments &amp; <strong>Limit Rule</strong> (Bin capacity limit)</td>
+                </tr>
+                <tr>
+                  <td><strong>Role 5</strong></td>
+                  <td>Patha Srinidhi</td>
+                  <td><code>252U1R9121</code></td>
+                  <td>Validation, error handling, Postman test suite, README &amp; <strong>Data Rule</strong> (Stock cannot go negative)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: CREATE / EDIT BIN -->
+  <div class="modal-backdrop" id="binModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="binModalTitle">Create Storage Bin</h3>
+        <button class="modal-close" data-close="binModal">&times;</button>
       </div>
-    </div>
-
-    <div class="card" style="margin-bottom: 16px;">
-      <h3>Storage Bins (Capacity &amp; Load)</h3>
-      <table>
-        <thead><tr><th>Code</th><th>Zone</th><th>Load / Capacity</th><th>Available</th></tr></thead>
-        <tbody id="binsBody"><tr><td colspan="4" class="sub">Login to view bins.</td></tr></tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h3>Warehouse Items &amp; Stock Operations</h3>
-      <table>
-        <thead><tr><th>SKU</th><th>Name</th><th>Bin</th><th>Stock</th><th>Adjust Stock</th></tr></thead>
-        <tbody id="itemsBody"><tr><td colspan="5" class="sub">Login to view items.</td></tr></tbody>
-      </table>
+      <form id="binForm">
+        <input type="hidden" id="binFormId" />
+        <div class="form-group">
+          <label for="binFormCode">Bin Code</label>
+          <input id="binFormCode" placeholder="e.g. BIN-A1" required />
+        </div>
+        <div class="form-group">
+          <label for="binFormZone">Warehouse Zone</label>
+          <input id="binFormZone" placeholder="e.g. Zone A" value="Zone A" required />
+        </div>
+        <div class="form-group">
+          <label for="binFormCapacity">Capacity Limit (Max Units &ge; 1)</label>
+          <input id="binFormCapacity" type="number" min="1" placeholder="e.g. 50" required />
+        </div>
+        <div class="form-group">
+          <label for="binFormDesc">Description (Optional)</label>
+          <input id="binFormDesc" placeholder="e.g. Heavy pallet rack" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="binModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="binFormSubmit">Save Bin</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <script>
-    let token = localStorage.getItem('lg9_token') || '';
-    let currentUser = JSON.parse(localStorage.getItem('lg9_user') || 'null');
+  <!-- MODAL 2: INSPECT BIN CONTENTS -->
+  <div class="modal-backdrop" id="inspectBinModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="inspectBinTitle">Bin Details</h3>
+        <button class="modal-close" data-close="inspectBinModal">&times;</button>
+      </div>
+      <div id="inspectBinBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="inspectBinModal">Close</button>
+      </div>
+    </div>
+  </div>
 
-    function notify(msg, ok = true) {
-      const el = document.getElementById('alertBox');
-      el.className = 'alert ' + (ok ? 'ok' : 'err');
-      el.textContent = msg;
-    }
+  <!-- MODAL 3: CREATE / EDIT ITEM -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="itemModalTitle">Create Inventory Item</h3>
+        <button class="modal-close" data-close="itemModal">&times;</button>
+      </div>
+      <form id="itemForm">
+        <input type="hidden" id="itemFormId" />
+        <div class="form-group">
+          <label for="itemFormName">Item Name</label>
+          <input id="itemFormName" placeholder="e.g. Industrial Barcode Scanner" required />
+        </div>
+        <div class="form-group">
+          <label for="itemFormSku">SKU (Unique Code)</label>
+          <input id="itemFormSku" placeholder="e.g. SKU-101" required />
+        </div>
+        <div class="form-group">
+          <label for="itemFormCategory">Category</label>
+          <input id="itemFormCategory" placeholder="e.g. Electronics" value="General" />
+        </div>
+        <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label for="itemFormQty">Quantity (&ge; 0)</label>
+            <input id="itemFormQty" type="number" value="0" required />
+          </div>
+          <div>
+            <label for="itemFormUnit">Unit</label>
+            <input id="itemFormUnit" placeholder="pcs / boxes / kg" value="pcs" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="itemFormBin">Storage Bin</label>
+          <select id="itemFormBin" required></select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="itemModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="itemFormSubmit">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    async function api(path, method = 'GET', body) {
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
-      const data = await res.json();
-      if (!res.ok) throw new Error(`${res.status}: ${data.message}`);
-      return data;
-    }
+  <!-- MODAL 4: ADD / REMOVE STOCK -->
+  <div class="modal-backdrop" id="stockModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="stockModalTitle">Adjust Stock</h3>
+        <button class="modal-close" data-close="stockModal">&times;</button>
+      </div>
+      <form id="stockForm">
+        <input type="hidden" id="stockItemId" />
+        <input type="hidden" id="stockMode" />
+        <div id="stockContextInfo" class="rule-item" style="margin-bottom: 14px;"></div>
+        <div id="stockRoleWarning" class="alert-banner error" style="display: none;"></div>
+        <div class="form-group">
+          <label for="stockAmount">Units to Adjust (Positive Integer &gt; 0)</label>
+          <input id="stockAmount" type="number" min="1" value="5" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="stockModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="stockSubmitBtn">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-    function updateHeader() {
-      const el = document.getElementById('userStatus');
-      if (currentUser && token) {
-        el.textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
-      } else {
-        el.textContent = 'Not Logged In';
-      }
-    }
-
-    async function register() {
-      try {
-        const res = await api('/api/auth/register', 'POST', {
-          name: document.getElementById('regName').value,
-          email: document.getElementById('regEmail').value,
-          password: document.getElementById('regPass').value,
-          role: document.getElementById('regRole').value,
-        });
-        document.getElementById('logEmail').value = res.data.email;
-        notify(`Registered ${res.data.email} as ${res.data.role}. You can now log in!`);
-      } catch (e) { notify(e.message, false); }
-    }
-
-    async function login() {
-      try {
-        const res = await api('/api/auth/login', 'POST', {
-          email: document.getElementById('logEmail').value,
-          password: document.getElementById('logPass').value,
-        });
-        token = res.token;
-        currentUser = res.data;
-        localStorage.setItem('lg9_token', token);
-        localStorage.setItem('lg9_user', JSON.stringify(currentUser));
-        updateHeader();
-        notify(`Logged in as ${currentUser.name} (${currentUser.role})`);
-        await refreshData();
-      } catch (e) { notify(e.message, false); }
-    }
-
-    function logout() {
-      token = ''; currentUser = null;
-      localStorage.removeItem('lg9_token');
-      localStorage.removeItem('lg9_user');
-      updateHeader();
-      notify('Logged out.');
-    }
-
-    async function createBin() {
-      try {
-        const res = await api('/api/bins', 'POST', {
-          code: document.getElementById('binCode').value,
-          zone: document.getElementById('binZone').value,
-          capacity: Number(document.getElementById('binCap').value),
-        });
-        notify(res.message);
-        await refreshData();
-      } catch (e) { notify(e.message, false); }
-    }
-
-    async function createItem() {
-      try {
-        const res = await api('/api/items', 'POST', {
-          name: document.getElementById('itemName').value,
-          sku: document.getElementById('itemSku').value,
-          quantity: Number(document.getElementById('itemQty').value),
-          bin: document.getElementById('itemBin').value,
-        });
-        notify(res.message);
-        await refreshData();
-      } catch (e) { notify(e.message, false); }
-    }
-
-    async function adjustStock(id, op) {
-      const amt = Number(document.getElementById('amt_' + id).value);
-      try {
-        const res = await api(`/api/items/${id}/${op}`, 'PATCH', { amount: amt });
-        notify(res.message);
-        await refreshData();
-      } catch (e) { notify(e.message, false); }
-    }
-
-    async function refreshData() {
-      if (!token) return;
-      try {
-        const [binsRes, itemsRes] = await Promise.all([api('/api/bins'), api('/api/items')]);
-        const bins = binsRes.data;
-        const items = itemsRes.data;
-
-        document.getElementById('itemBin').innerHTML = bins.length
-          ? bins.map(b => `<option value="${b._id}">${b.code} (${b.currentLoad}/${b.capacity})</option>`).join('')
-          : '<option value="">-- Create a Bin first --</option>';
-
-        document.getElementById('binsBody').innerHTML = bins.length
-          ? bins.map(b => {
-              const pct = Math.min(100, Math.round((b.currentLoad / b.capacity) * 100));
-              return `<tr><td><b>${b.code}</b></td><td>${b.zone}</td><td>${b.currentLoad} / ${b.capacity}<div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div></td><td>${b.capacity - b.currentLoad}</td></tr>`;
-            }).join('')
-          : '<tr><td colspan="4" class="sub">No bins created yet.</td></tr>';
-
-        document.getElementById('itemsBody').innerHTML = items.length
-          ? items.map(it => `<tr>
-              <td><code>${it.sku}</code></td>
-              <td>${it.name}</td>
-              <td>${it.bin ? it.bin.code : '-'}</td>
-              <td><b>${it.quantity}</b> ${it.unit}</td>
-              <td><div class="actions">
-                <input id="amt_${it._id}" type="number" value="5" min="1" />
-                <button onclick="adjustStock('${it._id}','add-stock')">+ Add</button>
-                <button class="danger" onclick="adjustStock('${it._id}','remove-stock')">- Remove</button>
-              </div></td>
-            </tr>`).join('')
-          : '<tr><td colspan="5" class="sub">No items created yet.</td></tr>';
-      } catch (e) { notify(e.message, false); }
-    }
-
-    updateHeader();
-    if (token) refreshData();
-  </script>
+  <script src="/js/api.js"></script>
+  <script src="/js/dashboard.js"></script>
 </body>
 </html>

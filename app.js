@@ -21,8 +21,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Optional static frontend dashboard
-app.use(express.static(path.join(__dirname, 'public')));
+// Static frontend assets & clean page routes
+const publicDir = path.join(__dirname, 'public');
+app.use(express.static(publicDir));
+
+app.get('/login', (req, res) => res.sendFile(path.join(publicDir, 'login.html')));
+app.get('/register', (req, res) => res.sendFile(path.join(publicDir, 'register.html')));
+app.get('/dashboard', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
 
 // API Health endpoint
 app.get('/api/health', (req, res) => {

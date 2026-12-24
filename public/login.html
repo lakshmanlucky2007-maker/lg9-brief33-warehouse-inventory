@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | LG9 – Brief 33: Warehouse Inventory</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-page="login">
+  <div class="auth-wrapper">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-chip">Group LG9 &bull; Brief 33</div>
+        <h1>Warehouse Inventory Control System</h1>
+        <p>
+          Manage warehouse storage <strong>bins</strong> and inventory <strong>items</strong> with real-time MongoDB Atlas persistence, JWT role authentication, and strict capacity &amp; stock safeguards.
+        </p>
+
+        <div class="rule-list">
+          <div class="rule-item">
+            <strong>Access Rule (Role 3)</strong>
+            <span>Only authenticated <code>supervisor</code> accounts can remove stock from items.</span>
+          </div>
+          <div class="rule-item">
+            <strong>Limit Rule (Role 4)</strong>
+            <span>Every storage bin enforces a strict capacity ceiling (<code>currentLoad &le; capacity</code>).</span>
+          </div>
+          <div class="rule-item">
+            <strong>Data Rule (Role 5)</strong>
+            <span>Item stock quantities can never drop below zero (<code>quantity &ge; 0</code>).</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size: 0.82rem; color: var(--muted);">
+        5-Role Modular Express + Mongoose REST API &bull; Connected to MongoDB Atlas
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to access the Warehouse Inventory Dashboard</p>
+
+        <div id="authAlert" class="alert-banner"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label for="loginEmail">Email Address</label>
+            <input
+              id="loginEmail"
+              name="email"
+              type="email"
+              placeholder="you@warehouse.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <input
+                id="loginPassword"
+                name="password"
+                type="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" class="pw-toggle" data-target="loginPassword">Show</button>
+            </div>
+          </div>
+
+          <button id="loginBtn" type="submit" class="btn btn-primary btn-block" style="margin-top: 8px;">
+            Sign In
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          Don't have an account yet? <a href="/register">Create a Staff or Supervisor account</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>
