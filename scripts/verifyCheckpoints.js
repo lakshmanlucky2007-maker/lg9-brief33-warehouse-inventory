@@ -57,6 +57,11 @@ const run = async () => {
     const health = await request(baseUrl, '/api/health');
     assert(health.status === 200 && health.data.success === true, 'GET /api/health returns 200 OK');
 
+    const loginPageRes = await fetch(`${baseUrl}/login`);
+    assert(loginPageRes.status === 200, 'GET /login serves login.html (200 OK)');
+    const registerPageRes = await fetch(`${baseUrl}/register`);
+    assert(registerPageRes.status === 200, 'GET /register serves register.html (200 OK)');
+
     const staffEmail = `staff_${runId}@lg9test.com`;
     const supEmail = `supervisor_${runId}@lg9test.com`;
 

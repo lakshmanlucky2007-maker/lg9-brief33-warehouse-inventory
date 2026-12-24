@@ -23,11 +23,11 @@ app.use(express.urlencoded({ extended: true }));
 
 // Static frontend assets & clean page routes
 const publicDir = path.join(__dirname, 'public');
-app.use(express.static(publicDir));
+app.use(express.static(publicDir, { extensions: ['html'] }));
 
-app.get('/login', (req, res) => res.sendFile(path.join(publicDir, 'login.html')));
-app.get('/register', (req, res) => res.sendFile(path.join(publicDir, 'register.html')));
-app.get('/dashboard', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
+app.get('/login', (req, res) => res.sendFile('login.html', { root: publicDir }));
+app.get('/register', (req, res) => res.sendFile('register.html', { root: publicDir }));
+app.get('/dashboard', (req, res) => res.sendFile('index.html', { root: publicDir }));
 
 // API Health endpoint
 app.get('/api/health', (req, res) => {
