@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LG9 – Brief 33: Warehouse Inventory</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1160px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #0ea5e933; color: var(--accent); border: 1px solid #38bdf855; }
+    .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    input, select, button { width: 100%; padding: 9px 11px; margin-bottom: 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; }
+    button { background: #0284c7; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0369a1; }
+    button.secondary { background: #334155; }
+    button.danger { background: #b91c1c; }
+    .alert { padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; display: none; font-size: 0.92rem; }
+    .alert.ok { display: block; background: #14532d88; border: 1px solid var(--success); }
+    .alert.err { display: block; background: #7f1d1d88; border: 1px solid var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .bar { height: 8px; background: #0f172a; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .actions { display: flex; gap: 6px; }
+    .actions input { width: 70px; margin: 0; padding: 6px; }
+    .actions button { width: auto; margin: 0; padding: 6px 10px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>LG9 – Brief 33: Warehouse Inventory</h1>
+        <div class="sub">Main records: <b>items</b>, <b>bins</b> &bull; Connected to MongoDB Atlas</div>
+      </div>
+      <div id="userStatus" class="badge">Not Logged In</div>
+    </header>
+
+    <div class="rules">
+      <div class="card"><b>Access Rule (Role 3):</b><div class="sub">Only <code>supervisor</code> users can remove stock.</div></div>
+      <div class="card"><b>Limit Rule (Role 4):</b><div class="sub">A bin has a strict capacity limit (<code>currentLoad &le; capacity</code>).</div></div>
+      <div class="card"><b>Data Rule (Role 5):</b><div class="sub">Item stock cannot go negative (<code>quantity &ge; 0</code>).</div></div>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <div class="grid-2" id="authSection">
+      <div class="card">
+        <h3>Role 1: Register User</h3>
+        <input id="regName" placeholder="Full Name" />
+        <input id="regEmail" type="email" placeholder="Email Address" />
+        <input id="regPass" type="password" placeholder="Password (min 6 chars)" />
+        <select id="regRole">
+          <option value="staff">Role: Staff</option>
+          <option value="supervisor">Role: Supervisor</option>
+        </select>
+        <button onclick="register()">Register Account</button>
+      </div>
+
+      <div class="card">
+        <h3>Role 2: Login &amp; Get JWT</h3>
+        <input id="logEmail" type="email" placeholder="Email Address" />
+        <input id="logPass" type="password" placeholder="Password" />
+        <button onclick="login()">Login</button>
+        <button class="secondary" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Role 4: Create Storage Bin</h3>
+        <input id="binCode" placeholder="Bin Code (e.g. BIN-A1)" />
+        <input id="binZone" placeholder="Zone (e.g. Zone A)" value="Zone A" />
+        <input id="binCap" type="number" min="1" placeholder="Capacity Limit (e.g. 50)" />
+        <button onclick="createBin()">Create Bin</button>
+      </div>
+
+      <div class="card">
+        <h3>Role 4: Create Inventory Item</h3>
+        <input id="itemName" placeholder="Item Name" />
+        <input id="itemSku" placeholder="SKU (e.g. SKU-101)" />
+        <input id="itemQty" type="number" placeholder="Initial Quantity (e.g. 10)" value="0" />
+        <select id="itemBin"><option value="">-- Login to load Bins --</option></select>
+        <button onclick="createItem()">Create Item</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px;">
+      <h3>Storage Bins (Capacity &amp; Load)</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Zone</th><th>Load / Capacity</th><th>Available</th></tr></thead>
+        <tbody id="binsBody"><tr><td colspan="4" class="sub">Login to view bins.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Warehouse Items &amp; Stock Operations</h3>
+      <table>
+        <thead><tr><th>SKU</th><th>Name</th><th>Bin</th><th>Stock</th><th>Adjust Stock</th></tr></thead>
+        <tbody id="itemsBody"><tr><td colspan="5" class="sub">Login to view items.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('lg9_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('lg9_user') || 'null');
+
+    function notify(msg, ok = true) {
+      const el = document.getElementById('alertBox');
+      el.className = 'alert ' + (ok ? 'ok' : 'err');
+      el.textContent = msg;
+    }
+
+    async function api(path, method = 'GET', body) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json();
+      if (!res.ok) throw new Error(`${res.status}: ${data.message}`);
+      return data;
+    }
+
+    function updateHeader() {
+      const el = document.getElementById('userStatus');
+      if (currentUser && token) {
+        el.textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+      } else {
+        el.textContent = 'Not Logged In';
+      }
+    }
+
+    async function register() {
+      try {
+        const res = await api('/api/auth/register', 'POST', {
+          name: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPass').value,
+          role: document.getElementById('regRole').value,
+        });
+        document.getElementById('logEmail').value = res.data.email;
+        notify(`Registered ${res.data.email} as ${res.data.role}. You can now log in!`);
+      } catch (e) { notify(e.message, false); }
+    }
+
+    async function login() {
+      try {
+        const res = await api('/api/auth/login', 'POST', {
+          email: document.getElementById('logEmail').value,
+          password: document.getElementById('logPass').value,
+        });
+        token = res.token;
+        currentUser = res.data;
+        localStorage.setItem('lg9_token', token);
+        localStorage.setItem('lg9_user', JSON.stringify(currentUser));
+        updateHeader();
+        notify(`Logged in as ${currentUser.name} (${currentUser.role})`);
+        await refreshData();
+      } catch (e) { notify(e.message, false); }
+    }
+
+    function logout() {
+      token = ''; currentUser = null;
+      localStorage.removeItem('lg9_token');
+      localStorage.removeItem('lg9_user');
+      updateHeader();
+      notify('Logged out.');
+    }
+
+    async function createBin() {
+      try {
+        const res = await api('/api/bins', 'POST', {
+          code: document.getElementById('binCode').value,
+          zone: document.getElementById('binZone').value,
+          capacity: Number(document.getElementById('binCap').value),
+        });
+        notify(res.message);
+        await refreshData();
+      } catch (e) { notify(e.message, false); }
+    }
+
+    async function createItem() {
+      try {
+        const res = await api('/api/items', 'POST', {
+          name: document.getElementById('itemName').value,
+          sku: document.getElementById('itemSku').value,
+          quantity: Number(document.getElementById('itemQty').value),
+          bin: document.getElementById('itemBin').value,
+        });
+        notify(res.message);
+        await refreshData();
+      } catch (e) { notify(e.message, false); }
+    }
+
+    async function adjustStock(id, op) {
+      const amt = Number(document.getElementById('amt_' + id).value);
+      try {
+        const res = await api(`/api/items/${id}/${op}`, 'PATCH', { amount: amt });
+        notify(res.message);
+        await refreshData();
+      } catch (e) { notify(e.message, false); }
+    }
+
+    async function refreshData() {
+      if (!token) return;
+      try {
+        const [binsRes, itemsRes] = await Promise.all([api('/api/bins'), api('/api/items')]);
+        const bins = binsRes.data;
+        const items = itemsRes.data;
+
+        document.getElementById('itemBin').innerHTML = bins.length
+          ? bins.map(b => `<option value="${b._id}">${b.code} (${b.currentLoad}/${b.capacity})</option>`).join('')
+          : '<option value="">-- Create a Bin first --</option>';
+
+        document.getElementById('binsBody').innerHTML = bins.length
+          ? bins.map(b => {
+              const pct = Math.min(100, Math.round((b.currentLoad / b.capacity) * 100));
+              return `<tr><td><b>${b.code}</b></td><td>${b.zone}</td><td>${b.currentLoad} / ${b.capacity}<div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div></td><td>${b.capacity - b.currentLoad}</td></tr>`;
+            }).join('')
+          : '<tr><td colspan="4" class="sub">No bins created yet.</td></tr>';
+
+        document.getElementById('itemsBody').innerHTML = items.length
+          ? items.map(it => `<tr>
+              <td><code>${it.sku}</code></td>
+              <td>${it.name}</td>
+              <td>${it.bin ? it.bin.code : '-'}</td>
+              <td><b>${it.quantity}</b> ${it.unit}</td>
+              <td><div class="actions">
+                <input id="amt_${it._id}" type="number" value="5" min="1" />
+                <button onclick="adjustStock('${it._id}','add-stock')">+ Add</button>
+                <button class="danger" onclick="adjustStock('${it._id}','remove-stock')">- Remove</button>
+              </div></td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" class="sub">No items created yet.</td></tr>';
+      } catch (e) { notify(e.message, false); }
+    }
+
+    updateHeader();
+    if (token) refreshData();
+  </script>
+</body>
+</html>

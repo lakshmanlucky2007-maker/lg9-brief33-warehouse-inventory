@@ -1,0 +1,362 @@
+{
+  "info": {
+    "name": "LG9 – Brief 33: Warehouse Inventory API",
+    "_postman_id": "33b9a001-7c19-4e45-9d83-109330000033",
+    "description": "End-to-end Postman test suite covering Roles 1–5 and all three business rules (Access Rule, Limit Rule, Data Rule) for Group LG9 – Brief 33: Warehouse Inventory.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "runId", "value": "1001" },
+    { "key": "staffToken", "value": "" },
+    { "key": "supervisorToken", "value": "" },
+    { "key": "binId", "value": "" },
+    { "key": "itemId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('runId', Date.now().toString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Health check returns 200 OK', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().success).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Role 1 – Register Staff User",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Warehouse Staff\",\n  \"email\": \"staff_{{runId}}@lg9warehouse.com\",\n  \"password\": \"Staff@123\",\n  \"role\": \"staff\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Staff user registered (201) without exposing password', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.data.role).to.eql('staff');",
+              "  pm.expect(body.data.password).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Role 1 – Register Supervisor User",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Warehouse Supervisor\",\n  \"email\": \"supervisor_{{runId}}@lg9warehouse.com\",\n  \"password\": \"Super@123\",\n  \"role\": \"supervisor\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Supervisor user registered (201)', function () {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(pm.response.json().data.role).to.eql('supervisor');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Role 2 – Login Staff & Save JWT",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"staff_{{runId}}@lg9warehouse.com\",\n  \"password\": \"Staff@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Staff login returns signed JWT token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.token).to.be.a('string');",
+              "  pm.collectionVariables.set('staffToken', body.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Role 2 – Login Supervisor & Save JWT",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"supervisor_{{runId}}@lg9warehouse.com\",\n  \"password\": \"Super@123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Supervisor login returns signed JWT token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.token).to.be.a('string');",
+              "  pm.collectionVariables.set('supervisorToken', body.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Role 3 – Unauthenticated Request Blocked (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/bins"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Protected route rejects missing token with 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Role 4 – Create Storage Bin (Capacity = 50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{supervisorToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"BIN-{{runId}}\",\n  \"zone\": \"Zone A\",\n  \"description\": \"Heavy pallet rack\",\n  \"capacity\": 50\n}"
+        },
+        "url": "{{baseUrl}}/api/bins"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Bin created with capacity 50 and currentLoad 0', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const bin = pm.response.json().data;",
+              "  pm.expect(bin.capacity).to.eql(50);",
+              "  pm.expect(bin.currentLoad).to.eql(0);",
+              "  pm.collectionVariables.set('binId', bin._id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Role 4 – Create Item in Bin (Qty = 30)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{staffToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Industrial Barcode Scanner\",\n  \"sku\": \"SKU-{{runId}}\",\n  \"category\": \"Electronics\",\n  \"quantity\": 30,\n  \"unit\": \"pcs\",\n  \"bin\": \"{{binId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/items"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Item created and bin currentLoad updated to 30', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const item = pm.response.json().data;",
+              "  pm.expect(item.quantity).to.eql(30);",
+              "  pm.expect(item.bin.currentLoad).to.eql(30);",
+              "  pm.collectionVariables.set('itemId', item._id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Role 4 – Limit Rule Violation (Add 25 to 30/50 Bin -> 400)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{staffToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 25\n}"
+        },
+        "url": "{{baseUrl}}/api/items/{{itemId}}/add-stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Limit Rule rejects exceeding bin capacity with 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().message).to.include('Limit Rule');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Role 3 – Access Rule Violation (Staff Remove Stock -> 403)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{staffToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 5\n}"
+        },
+        "url": "{{baseUrl}}/api/items/{{itemId}}/remove-stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Access Rule blocks staff from removing stock with 403', function () {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().message).to.include('Only supervisors can remove stock');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Role 3 & 4 – Supervisor Removes Stock Successfully (10 units)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{supervisorToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 10\n}"
+        },
+        "url": "{{baseUrl}}/api/items/{{itemId}}/remove-stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Supervisor removes 10 units -> remaining quantity is 20', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const item = pm.response.json().data;",
+              "  pm.expect(item.quantity).to.eql(20);",
+              "  pm.expect(item.bin.currentLoad).to.eql(20);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Role 5 – Data Rule Violation (Remove 50 from 20 -> 400)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{supervisorToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 50\n}"
+        },
+        "url": "{{baseUrl}}/api/items/{{itemId}}/remove-stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Data Rule prevents stock going negative with 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().message).to.include('Stock cannot go negative');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
