@@ -1,5 +1,7 @@
 # Secure Warehouse Inventory Management System (LG9 – Brief 33)
 
+**Live Deployed Website:** https://lg9-brief33-warehouse-inventory.vercel.app
+
 A complete, viva-ready **Node.js + Express + MongoDB Atlas (Mongoose)** web application built for **Learning Group 9 (LG9 – Brief 33)** in **Backend Development Fundamentals (BDF)**.
 
 The system provides stateless JWT authentication, role-based access control (`admin` and `storekeeper`), server-enforced business rules for warehouses and inventory items, streaming CSV export, file-based unexpected error logging, a clean responsive HTML/CSS/JS frontend, and an automated self-cleaning Postman test collection.
