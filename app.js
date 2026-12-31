@@ -1,58 +1,34 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 1: Patchigolla Lakshman (252U1R9120)
- * Responsibility: Express application setup & route mounting
- */
-
+// Express application configuration: JSON body parser, static frontend, API routes, 404 & global error handler
 const path = require('path');
 const express = require('express');
-const cors = require('cors');
 
-const registerRoutes = require('./routes/registerRoutes');
-const loginRoutes = require('./routes/loginRoutes');
-const binRoutes = require('./routes/binRoutes');
+const authRoutes = require('./routes/authRoutes');
+const warehouseRoutes = require('./routes/warehouseRoutes');
 const itemRoutes = require('./routes/itemRoutes');
-const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// Core middleware
-app.use(cors());
+// Parse incoming JSON bodies
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
-// Static frontend assets & clean page routes
-const publicDir = path.join(__dirname, 'public');
-app.use(express.static(publicDir, { extensions: ['html'] }));
+// Serve plain HTML, CSS and JS frontend from public/
+app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/login', (req, res) => res.sendFile('login.html', { root: publicDir }));
-app.get('/register', (req, res) => res.sendFile('register.html', { root: publicDir }));
-app.get('/dashboard', (req, res) => res.sendFile('index.html', { root: publicDir }));
+// Mount REST API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/warehouses', warehouseRoutes);
+app.use('/api/items', itemRoutes);
 
-// API Health endpoint
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    group: 'LG9',
-    brief: 'Brief 33 – Warehouse Inventory',
-    status: 'OK',
-    rules: {
-      accessRule: 'Only supervisors can remove stock',
-      dataRule: 'Stock cannot go negative',
-      limitRule: 'A bin has a capacity limit',
-    },
-    timestamp: new Date().toISOString(),
+// Return JSON 404 for unknown /api routes
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: `API route not found: ${req.method} ${req.originalUrl}`,
   });
 });
 
-// Mount modular routes by Role
-app.use('/api/auth', registerRoutes); // Role 1: POST /api/auth/register
-app.use('/api/auth', loginRoutes);    // Role 2: POST /api/auth/login
-app.use('/api/bins', binRoutes);      // Role 4: /api/bins CRUD
-app.use('/api/items', itemRoutes);    // Role 4: /api/items CRUD + stock operations
-
-// Role 5: Centralized 404 and error handling
-app.use(notFoundHandler);
+// Mount global error handler last
 app.use(errorHandler);
 
 module.exports = app;

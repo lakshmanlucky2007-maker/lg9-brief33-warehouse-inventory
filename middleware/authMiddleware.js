@@ -1,46 +1,45 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 3: Parimishetti Sri Sai Ram (252U1R9119)
- * Responsibility: Bearer JWT authentication middleware
- */
-
+// Authentication (protect) and Role-Based Authorization (authorizeRoles) middleware
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 
-const protect = async (req, res, next) => {
+// Verifies Bearer token and attaches { id, role } to req.user
+const protect = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: 'Not authorized, token missing',
+    });
+  }
+
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      error: 'Not authorized, token missing',
+    });
+  }
+
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      res.status(401);
-      throw new Error('Authentication required: Bearer token missing');
-    }
-
-    const token = authHeader.split(' ')[1];
-    if (!token) {
-      res.status(401);
-      throw new Error('Authentication required: Token is empty');
-    }
-
-    let decoded;
-    try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
-    } catch (jwtErr) {
-      res.status(401);
-      throw new Error('Invalid or expired authentication token');
-    }
-
-    const user = await User.findById(decoded.id);
-    if (!user) {
-      res.status(401);
-      throw new Error('User belonging to this token no longer exists');
-    }
-
-    req.user = user;
-    next();
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = { id: decoded.id, role: decoded.role };
+    return next();
   } catch (error) {
-    next(error);
+    return res.status(401).json({
+      success: false,
+      error: 'Not authorized, token invalid or expired',
+    });
   }
 };
 
-module.exports = { protect };
+// Access Rule: allows only listed roles (e.g. 'admin'), otherwise returns 403
+const authorizeRoles = (...roles) => (req, res, next) => {
+  if (!req.user || !roles.includes(req.user.role)) {
+    return res.status(403).json({
+      success: false,
+      error: 'Forbidden: only the admin can perform this action',
+    });
+  }
+  return next();
+};
+
+module.exports = { protect, authorizeRoles };

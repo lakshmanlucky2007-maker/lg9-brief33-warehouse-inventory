@@ -1,127 +1,122 @@
-/**
- * Authentication page logic for login.html & register.html
- */
-(async function initAuthPage() {
-  const alertEl = document.getElementById('authAlert');
-
-  function setAlert(message, type = 'error') {
-    if (!alertEl) return;
-    alertEl.className = `alert-banner ${type}`;
-    alertEl.textContent = message;
+// Handles login and storekeeper registration on index.html (stores JWT in sessionStorage)
+(function () {
+  if (sessionStorage.getItem('token')) {
+    window.location.replace('/dashboard.html');
+    return;
   }
 
-  // If already logged in with a valid token, go directly to dashboard
-  if (Storage.getToken()) {
+  const tabLogin = document.getElementById('tabLogin');
+  const tabRegister = document.getElementById('tabRegister');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const authMessage = document.getElementById('authMessage');
+
+  const showMessage = (text, type) => {
+    authMessage.textContent = text;
+    authMessage.className = `alert ${type}`;
+  };
+
+  const clearMessage = () => {
+    authMessage.textContent = '';
+    authMessage.className = 'alert hidden';
+  };
+
+  tabLogin.addEventListener('click', () => {
+    tabLogin.classList.add('active');
+    tabRegister.classList.remove('active');
+    loginForm.classList.remove('hidden');
+    registerForm.classList.add('hidden');
+    clearMessage();
+  });
+
+  tabRegister.addEventListener('click', () => {
+    tabRegister.classList.add('active');
+    tabLogin.classList.remove('active');
+    registerForm.classList.remove('hidden');
+    loginForm.classList.add('hidden');
+    clearMessage();
+  });
+
+  // Login submit
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearMessage();
+
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if (!email || !password) {
+      showMessage('Please enter both email and password.', 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('loginSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Signing in...';
+
     try {
-      const me = await apiRequest('/api/auth/me');
-      if (me && me.success) {
-        window.location.replace('/');
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        showMessage(payload.error || 'Login failed.', 'error');
         return;
       }
-    } catch {
-      Storage.clearSession();
+
+      sessionStorage.setItem('token', payload.data.token);
+      sessionStorage.setItem('user', JSON.stringify(payload.data.user));
+      window.location.replace('/dashboard.html');
+    } catch (err) {
+      showMessage('Network error while connecting to server.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Sign In';
     }
-  }
-
-  // Password show/hide buttons
-  document.querySelectorAll('.pw-toggle').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById(btn.dataset.target);
-      if (!input) return;
-      const isPw = input.type === 'password';
-      input.type = isPw ? 'text' : 'password';
-      btn.textContent = isPw ? 'Hide' : 'Show';
-    });
   });
 
-  // Role selector cards on register page
-  const roleCards = document.querySelectorAll('.role-option');
-  roleCards.forEach((card) => {
-    card.addEventListener('click', () => {
-      roleCards.forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
-      const radio = card.querySelector('input[type="radio"]');
-      if (radio) radio.checked = true;
-    });
+  // Register submit
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearMessage();
+
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+
+    if (!name || !email || password.length < 6) {
+      showMessage('Enter name, valid email, and a password of at least 6 characters.', 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('registerSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating account...';
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        showMessage(payload.error || 'Registration failed.', 'error');
+        return;
+      }
+
+      registerForm.reset();
+      tabLogin.click();
+      document.getElementById('loginEmail').value = email;
+      showMessage('Account registered as storekeeper. Please sign in.', 'success');
+    } catch (err) {
+      showMessage('Network error while connecting to server.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create Storekeeper Account';
+    }
   });
-
-  // Pre-fill email & show banner after registration redirect
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('registered') === '1') {
-    const emailParam = params.get('email') || '';
-    const loginEmail = document.getElementById('loginEmail');
-    if (loginEmail && emailParam) loginEmail.value = emailParam;
-    setAlert('Account registered successfully! Sign in with your password below.', 'success');
-  }
-
-  // Login Form Handler (Role 2: POST /api/auth/login)
-  const loginForm = document.getElementById('loginForm');
-  if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const btn = document.getElementById('loginBtn');
-
-      if (!email || !password) {
-        return setAlert('Please enter both your email address and password.');
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Signing in...';
-      try {
-        const res = await apiRequest('/api/auth/login', {
-          method: 'POST',
-          auth: false,
-          body: { email, password },
-        });
-        Storage.setSession(res.token, res.data);
-        window.location.replace('/');
-      } catch (err) {
-        setAlert(err.message || 'Sign in failed.');
-        btn.disabled = false;
-        btn.textContent = 'Sign In';
-      }
-    });
-  }
-
-  // Register Form Handler (Role 1: POST /api/auth/register)
-  const registerForm = document.getElementById('registerForm');
-  if (registerForm) {
-    registerForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('regName').value.trim();
-      const email = document.getElementById('regEmail').value.trim();
-      const password = document.getElementById('regPassword').value;
-      const confirm = document.getElementById('regConfirmPassword').value;
-      const selectedRole =
-        document.querySelector('input[name="role"]:checked')?.value || 'staff';
-      const btn = document.getElementById('registerBtn');
-
-      if (!name || !email || !password) {
-        return setAlert('All fields are required.');
-      }
-      if (password.length < 6) {
-        return setAlert('Password must be at least 6 characters long.');
-      }
-      if (password !== confirm) {
-        return setAlert('Passwords do not match.');
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Creating account...';
-      try {
-        await apiRequest('/api/auth/register', {
-          method: 'POST',
-          auth: false,
-          body: { name, email, password, role: selectedRole },
-        });
-        window.location.href = `/login?registered=1&email=${encodeURIComponent(email)}`;
-      } catch (err) {
-        setAlert(err.message || 'Registration failed.');
-        btn.disabled = false;
-        btn.textContent = 'Create Account';
-      }
-    });
-  }
 })();

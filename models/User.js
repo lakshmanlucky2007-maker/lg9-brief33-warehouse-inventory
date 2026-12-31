@@ -1,9 +1,4 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 1: Patchigolla Lakshman (252U1R9120)
- * Responsibility: User Mongoose model & bcrypt password hashing
- */
-
+// User model with role ('admin' | 'storekeeper') and bcrypt password hashing
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -20,7 +15,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+      match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'],
     },
     password: {
       type: String,
@@ -30,30 +25,19 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: {
-        values: ['staff', 'supervisor'],
-        message: 'Role must be either staff or supervisor',
-      },
-      default: 'staff',
+      enum: ['admin', 'storekeeper'],
+      default: 'storekeeper',
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Hash password automatically before saving when modified
-userSchema.pre('save', async function () {
-  if (!this.isModified('password')) {
-    return;
-  }
+// Hash password automatically before saving when created or modified
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) return next();
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
+  return next();
 });
-
-// Helper method used by Role 2 login controller to verify credentials
-userSchema.methods.comparePassword = async function (candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.password);
-};
 
 module.exports = mongoose.model('User', userSchema);

@@ -1,47 +1,40 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 4: Pappireddy Charan Reddy (252U1R9118)
- * Responsibility: Item CRUD & stock adjustment routes
- */
-
+// Routes for /api/items — all require login; /export/csv MUST be defined before /:id; delete requires admin
 const express = require('express');
 const {
   createItem,
   getItems,
+  exportItemsCsv,
   getItemById,
   updateItem,
-  addStock,
-  removeStock,
+  adjustStock,
   deleteItem,
 } = require('../controllers/itemController');
-const { protect } = require('../middleware/authMiddleware');
-const { requireSupervisor } = require('../middleware/accessMiddleware');
+const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 const {
-  validateItemCreate,
-  validateItemUpdate,
+  validateCreateItem,
+  validateUpdateItem,
   validateStockChange,
-  enforceNonNegativeStock,
-} = require('../middleware/validationMiddleware');
+  validateItemQuery,
+} = require('../middleware/validateRequest');
 
 const router = express.Router();
 
 router.use(protect);
 
-router.route('/').get(getItems).post(validateItemCreate, createItem);
+router
+  .route('/')
+  .get(validateItemQuery, getItems)
+  .post(validateCreateItem, createItem);
+
+// Define /export/csv BEFORE /:id so Express does not treat "export" as an item ID
+router.get('/export/csv', validateItemQuery, exportItemsCsv);
+
 router
   .route('/:id')
   .get(getItemById)
-  .put(validateItemUpdate, updateItem)
-  .delete(deleteItem);
+  .put(validateUpdateItem, updateItem)
+  .delete(authorizeRoles('admin'), deleteItem);
 
-// Stock operations
-router.patch('/:id/add-stock', validateStockChange, addStock);
-router.patch(
-  '/:id/remove-stock',
-  requireSupervisor,
-  validateStockChange,
-  enforceNonNegativeStock,
-  removeStock
-);
+router.patch('/:id/stock', validateStockChange, adjustStock);
 
 module.exports = router;

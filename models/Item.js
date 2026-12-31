@@ -1,23 +1,23 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 4: Pappireddy Charan Reddy (252U1R9118)
- * Responsibility: Item model linked to a storage Bin
- */
-
+// Item model: links each inventory item (unique SKU, non-negative stock) to a Warehouse and creator User
 const mongoose = require('mongoose');
 
 const itemSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
-      required: [true, 'Item name is required'],
-      trim: true,
+    warehouseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Warehouse',
+      required: [true, 'Warehouse ID is required'],
     },
     sku: {
       type: String,
-      required: [true, 'Item SKU is required'],
+      required: [true, 'SKU is required'],
       unique: true,
       uppercase: true,
+      trim: true,
+    },
+    name: {
+      type: String,
+      required: [true, 'Item name is required'],
       trim: true,
     },
     category: {
@@ -27,28 +27,26 @@ const itemSchema = new mongoose.Schema(
     },
     quantity: {
       type: Number,
-      required: [true, 'Item quantity is required'],
+      required: true,
+      min: [0, 'Data Rule: quantity cannot be negative'],
       default: 0,
-      min: [0, 'Data Rule violation: Stock cannot go negative'],
+      validate: {
+        validator: Number.isInteger,
+        message: 'Quantity must be a whole number',
+      },
     },
-    unit: {
-      type: String,
-      trim: true,
-      default: 'pcs',
-    },
-    bin: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Bin',
-      required: [true, 'Target bin ID is required'],
+    unitPrice: {
+      type: Number,
+      min: [0, 'Unit price cannot be negative'],
+      default: 0,
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+      required: true,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 module.exports = mongoose.model('Item', itemSchema);

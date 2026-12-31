@@ -1,28 +1,19 @@
-/**
- * LG9 – Brief 33: Warehouse Inventory
- * Role 1: Patchigolla Lakshman (252U1R9120)
- * Responsibility: MongoDB Atlas connection setup
- */
-
+// Connects to MongoDB Atlas using MONGO_URI from .env
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
   try {
-    const uri = process.env.MONGO_URI;
-    if (!uri) {
-      throw new Error('MONGO_URI is missing in .env');
+    if (!process.env.MONGO_URI) {
+      throw new Error('MONGO_URI is not defined in .env');
+    }
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET is not defined in .env');
     }
 
-    const conn = await mongoose.connect(uri, {
-      dbName: process.env.MONGO_DB_NAME || 'warehouse_inventory',
-    });
-
-    console.log(
-      `[DB] Connected to MongoDB Atlas: ${conn.connection.host} / ${conn.connection.name}`
-    );
-    return conn;
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`[DB] Connection failed: ${error.message}`);
+    console.error(`MongoDB Connection Error: ${error.message}`);
     process.exit(1);
   }
 };
