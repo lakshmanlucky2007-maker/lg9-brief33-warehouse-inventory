@@ -2,6 +2,7 @@
 const path = require('path');
 const express = require('express');
 
+const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const warehouseRoutes = require('./routes/warehouseRoutes');
 const itemRoutes = require('./routes/itemRoutes');
@@ -14,6 +15,16 @@ app.use(express.json());
 
 // Serve plain HTML, CSS and JS frontend from public/
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Ensure MongoDB connection is active before handling API routes (supports serverless deployments)
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+});
 
 // Mount REST API routes
 app.use('/api/auth', authRoutes);

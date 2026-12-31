@@ -178,9 +178,41 @@ lg9-brief33-warehouse-inventory/
 3. Open the imported collection's **Variables** tab and fill in:
    - `adminEmail` — the `ADMIN_EMAIL` from your `.env`
    - `adminPassword` — the `ADMIN_PASSWORD` from your `.env`
-   - `baseUrl` — defaults to `http://localhost:5000`
+   - `baseUrl` — defaults to `http://localhost:5000` (or your live deployed URL)
 4. Click **Run** to open the Postman Collection Runner and run all requests in order.
    - Each run generates unique timestamped names, verifies every positive and negative test case (`TC-CRUD-01` to `TC-CRUD-06`, `TC-LIMIT-01`, `TC-LIMIT-02`, Access Rule `403`, Data Rule `400`/`409`, search/filter/sort, and CSV export), and automatically deletes the test items and warehouses at the end.
+
+### Postman Verification Screenshots
+
+#### 1. Postman Collection Runner — All 37 / 37 Requests & 45 Assertions Passed
+![Postman Collection Runner - 37 of 37 Requests Passed](./docs/screenshots/postman-collection-runner.png)
+
+#### 2. `TC-CRUD-01`: Admin Creates Warehouse (`POST /api/warehouses` → `201 Created`)
+![Postman TC-CRUD-01 Admin Creates Warehouse](./docs/screenshots/postman-tc-crud-01.png)
+
+#### 3. `TC-LIMIT-01`: Limit Rule Rejects 6th Item in Warehouse (`POST /api/items` → `400 Bad Request`)
+![Postman TC-LIMIT-01 6th Item Rejected](./docs/screenshots/postman-tc-limit-01.png)
+
+#### 4. Server-Side Access Rule (`403`) & Data Rule (`400` / `409`) Verification
+![Postman Access Rule and Data Rule Responses](./docs/screenshots/postman-business-rules.png)
+
+---
+
+## Dashboard UI Preview
+
+![Secure Warehouse Inventory Dashboard](./docs/screenshots/dashboard-overview.png)
+
+---
+
+## Cloud Deployment (Vercel / Render)
+
+This repository includes `vercel.json` and `api/index.js` so both the static `public/` frontend and the Express `/api/*` endpoints deploy together as one live web application:
+
+- **Environment Variables Required on Host:**
+  - `MONGO_URI`
+  - `JWT_SECRET`
+  - `JWT_EXPIRES_IN` (e.g. `1d`)
+  - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
 
 ---
 
