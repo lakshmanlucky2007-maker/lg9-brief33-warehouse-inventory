@@ -8,7 +8,7 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // POST /api/items (Enforces Limit Rule: max 5 items/warehouse & Data Rule: stock >= 0, unique SKU)
 const addItem = async (req, res, next) => {
   try {
-    const { warehouseId, sku, name, category, quantity, unitPrice } = req.body;
+    const { warehouseId, sku, name, category, quantity, unitPrice } = req.body || {};
 
     if (
       typeof warehouseId !== 'string' ||
@@ -138,7 +138,8 @@ const getItemById = async (req, res, next) => {
 // PUT /api/items/:id (Re-checks Limit Rule when moving an item to another warehouse)
 const updateItem = async (req, res, next) => {
   try {
-    if (req.body.quantity !== undefined || req.body.sku !== undefined) {
+    const body = req.body || {};
+    if (body.quantity !== undefined || body.sku !== undefined) {
       return res.status(400).json({
         success: false,
         message: 'Use PATCH /api/items/:id/stock to adjust quantity; SKU cannot be changed.',
@@ -153,7 +154,7 @@ const updateItem = async (req, res, next) => {
       });
     }
 
-    const { name, category, unitPrice, warehouseId } = req.body;
+    const { name, category, unitPrice, warehouseId } = body;
 
     if (typeof warehouseId === 'string' && warehouseId.trim() !== item.warehouseId.toString()) {
       const targetWarehouse = await Warehouse.findById(warehouseId.trim());
@@ -208,7 +209,8 @@ const updateItem = async (req, res, next) => {
 // PATCH /api/items/:id/stock (Access Rule: only admin removes stock; Data Rule: stock never below 0)
 const adjustStock = async (req, res, next) => {
   try {
-    const parsedChange = Number(req.body.change);
+    const rawChange = req.body ? req.body.change : undefined;
+    const parsedChange = typeof rawChange === 'boolean' || rawChange === '' || rawChange === null ? NaN : Number(rawChange);
     if (!Number.isInteger(parsedChange) || parsedChange === 0) {
       return res.status(400).json({
         success: false,

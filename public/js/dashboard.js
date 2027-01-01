@@ -210,7 +210,7 @@ function renderItems() {
 
     const stockBtn = document.createElement('button');
     stockBtn.className = 'btn btn-outline btn-sm';
-    stockBtn.textContent = 'Stock +/-';
+    stockBtn.textContent = currentUser.role === 'admin' ? 'Stock +/-' : 'Add Stock';
     stockBtn.onclick = () => openStockModal(item);
 
     const editBtn = document.createElement('button');
@@ -405,7 +405,9 @@ function openStockModal(item) {
   document.getElementById('stockChangeLabel').textContent = isAdmin
     ? 'Change (+ to add, - to remove) *'
     : 'Units to add (only supervisors can remove stock) *';
-  document.getElementById('stockChange').min = isAdmin ? '' : '1';
+  const stockInput = document.getElementById('stockChange');
+  stockInput.min = isAdmin ? '' : '1';
+  stockInput.placeholder = isAdmin ? 'e.g. 5 or -3' : 'e.g. 5';
   document.getElementById('stockModal').classList.remove('hidden');
 }
 

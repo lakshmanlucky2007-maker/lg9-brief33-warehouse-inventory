@@ -5,7 +5,7 @@ const User = require('../models/User');
 // POST /api/auth/register
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role, adminKey } = req.body;
+    const { name, email, password, role, adminKey } = req.body || {};
 
     if (
       typeof name !== 'string' ||
@@ -77,7 +77,7 @@ const register = async (req, res, next) => {
 // POST /api/auth/login
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (
       typeof email !== 'string' ||

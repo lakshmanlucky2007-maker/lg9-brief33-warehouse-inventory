@@ -167,12 +167,23 @@ input:focus, select:focus {
   margin-top: 4px;
 }
 
-/* Alerts */
+/* Alerts (float cleanly above modals when open) */
 .alert {
   padding: 10px 12px;
   border-radius: 6px;
   font-size: 13px;
   margin-bottom: 14px;
+}
+
+#pageAlert {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 300px;
+  max-width: 90vw;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
 }
 
 .alert.error {
