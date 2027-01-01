@@ -268,6 +268,18 @@ body {
   justify-content: space-between;
   gap: 10px;
   background: #fcfdff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.warehouse-item:hover {
+  border-color: #93c5fd;
+}
+
+.warehouse-item.selected {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
 }
 
 .warehouse-top {

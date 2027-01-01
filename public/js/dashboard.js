@@ -11,6 +11,7 @@
   let allItems = [];
   let visibleItems = [];
   let searchTimer = null;
+  let filterRequestSeq = 0;
 
   // DOM Elements
   const userNameDisplay = document.getElementById('userNameDisplay');
@@ -105,6 +106,32 @@
     el.className = 'alert error';
   };
 
+  const getItemWarehouseId = (item) =>
+    item.warehouseId && typeof item.warehouseId === 'object'
+      ? String(item.warehouseId._id)
+      : String(item.warehouseId || '');
+
+  const getItemWarehouseName = (item) =>
+    item.warehouseId && typeof item.warehouseId === 'object'
+      ? item.warehouseId.name || ''
+      : '';
+
+  // Checks if search text matches an item locally (mirrors server multi-word search)
+  const itemMatchesSearchText = (item, rawText) => {
+    const text = (rawText || '').trim().toLowerCase();
+    if (!text) return true;
+    const tokens = text.split(/\s+/).filter(Boolean);
+    const haystack = [
+      item.name || '',
+      item.sku || '',
+      item.category || '',
+      getItemWarehouseName(item),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return tokens.every((tok) => haystack.includes(tok));
+  };
+
   // Builds query string from current filter and sort controls
   const buildFilterQueryString = () => {
     const params = new URLSearchParams();
@@ -125,6 +152,41 @@
     totalStockStat.textContent = String(totalUnits);
   };
 
+  // Rebuilds Category options scoped to selected Warehouse so every option has matching products
+  const renderCategoryOptions = () => {
+    const selectedWh = warehouseFilter.value;
+    const selectedCat = categoryFilter.value;
+
+    const scopedItems = selectedWh
+      ? allItems.filter((item) => getItemWarehouseId(item) === selectedWh)
+      : allItems;
+
+    const categoryCounts = new Map();
+    scopedItems.forEach((item) => {
+      const cat = (item.category || '').trim();
+      if (cat) {
+        categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+      }
+    });
+
+    const categories = Array.from(categoryCounts.keys()).sort((a, b) => a.localeCompare(b));
+
+    const defaultCatOpt = document.createElement('option');
+    defaultCatOpt.value = '';
+    defaultCatOpt.textContent = 'All Categories';
+
+    const catOptions = [defaultCatOpt];
+    categories.forEach((cat) => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = `${cat} (${categoryCounts.get(cat)})`;
+      catOptions.push(opt);
+    });
+
+    categoryFilter.replaceChildren(...catOptions);
+    categoryFilter.value = categories.includes(selectedCat) ? selectedCat : '';
+  };
+
   // Updates Warehouse and Category dropdown options while keeping active selections
   const renderDropdownOptions = () => {
     const selectedWh = warehouseFilter.value;
@@ -136,14 +198,15 @@
     const whModalOptions = [];
 
     warehouses.forEach((wh) => {
+      const used = wh.itemCount ?? 0;
+
       const opt1 = document.createElement('option');
       opt1.value = wh._id;
-      opt1.textContent = wh.name;
+      opt1.textContent = `${wh.name} (${used})`;
       whFilterOptions.push(opt1);
 
       const opt2 = document.createElement('option');
       opt2.value = wh._id;
-      const used = wh.itemCount ?? 0;
       opt2.textContent = `${wh.name} (${used} / 5 items)`;
       whModalOptions.push(opt2);
     });
@@ -154,28 +217,10 @@
     const itemWhSelect = document.getElementById('itemWarehouseSelect');
     itemWhSelect.replaceChildren(...whModalOptions);
 
-    const selectedCat = categoryFilter.value;
-    const categories = Array.from(
-      new Set(allItems.map((i) => (i.category || '').trim()).filter(Boolean))
-    ).sort((a, b) => a.localeCompare(b));
-
-    const defaultCatOpt = document.createElement('option');
-    defaultCatOpt.value = '';
-    defaultCatOpt.textContent = 'All Categories';
-
-    const catOptions = [defaultCatOpt];
-    categories.forEach((cat) => {
-      const opt = document.createElement('option');
-      opt.value = cat;
-      opt.textContent = cat;
-      catOptions.push(opt);
-    });
-
-    categoryFilter.replaceChildren(...catOptions);
-    categoryFilter.value = categories.includes(selectedCat) ? selectedCat : '';
+    renderCategoryOptions();
   };
 
-  // Renders Warehouses list using textContent only
+  // Renders Warehouses list using textContent only (clicking a card filters items to that warehouse)
   const renderWarehouses = () => {
     if (warehouses.length === 0) {
       const empty = document.createElement('div');
@@ -188,9 +233,18 @@
       return;
     }
 
+    const activeWhId = warehouseFilter.value;
+
     const cards = warehouses.map((wh) => {
       const card = document.createElement('div');
-      card.className = 'warehouse-item';
+      card.className = activeWhId === wh._id ? 'warehouse-item selected' : 'warehouse-item';
+      card.title = 'Click to filter items in this warehouse';
+
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        warehouseFilter.value = warehouseFilter.value === wh._id ? '' : wh._id;
+        handleDropdownFilterChange();
+      });
 
       const topBlock = document.createElement('div');
 
@@ -250,6 +304,18 @@
     warehousesContainer.replaceChildren(...cards);
   };
 
+  const resetAllFilters = () => {
+    clearTimeout(searchTimer);
+    searchInput.value = '';
+    warehouseFilter.value = '';
+    renderCategoryOptions();
+    categoryFilter.value = '';
+    sortSelect.value = 'name';
+    orderSelect.value = 'asc';
+    renderWarehouses();
+    loadFilteredItems();
+  };
+
   // Renders Items table rows using textContent only
   const renderItemsTable = () => {
     if (visibleItems.length === 0) {
@@ -257,7 +323,28 @@
       const td = document.createElement('td');
       td.colSpan = 7;
       td.className = 'empty-state';
-      td.textContent = 'No items match the current view.';
+
+      const msg = document.createElement('div');
+      const q = searchInput.value.trim();
+      if (q) {
+        msg.textContent = `No items found matching "${q}".`;
+      } else if (warehouseFilter.value || categoryFilter.value) {
+        msg.textContent = 'No items match the selected filter.';
+      } else {
+        msg.textContent = 'No items in inventory yet.';
+      }
+      td.appendChild(msg);
+
+      if (q || warehouseFilter.value || categoryFilter.value) {
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'btn btn-secondary btn-sm';
+        clearBtn.style.marginTop = '10px';
+        clearBtn.textContent = 'Show All Items';
+        clearBtn.addEventListener('click', resetAllFilters);
+        td.appendChild(clearBtn);
+      }
+
       tr.appendChild(td);
       itemsTableBody.replaceChildren(tr);
       return;
@@ -277,10 +364,7 @@
       tdCat.textContent = item.category || '-';
 
       const tdWh = document.createElement('td');
-      tdWh.textContent =
-        item.warehouseId && typeof item.warehouseId === 'object'
-          ? item.warehouseId.name
-          : '-';
+      tdWh.textContent = getItemWarehouseName(item) || '-';
 
       const tdQty = document.createElement('td');
       tdQty.textContent = String(item.quantity);
@@ -333,21 +417,47 @@
     itemsTableBody.replaceChildren(tr);
   };
 
-  // Loads only filtered/sorted items from server
+  // Loads only filtered/sorted items from server (guarded against out-of-order responses)
   const loadFilteredItems = async () => {
+    const seq = ++filterRequestSeq;
     renderLoadingTable();
     try {
       const qs = buildFilterQueryString();
       const res = await apiFetch(`/api/items${qs}`);
+      if (seq !== filterRequestSeq) return;
       visibleItems = res.data;
       renderItemsTable();
     } catch (err) {
+      if (seq !== filterRequestSeq) return;
       showBanner(err.message, 'error');
     }
   };
 
+  // Ensures switching Warehouse or Category dropdown clears stale 0-match search text
+  const handleDropdownFilterChange = () => {
+    renderCategoryOptions();
+    renderWarehouses();
+
+    const q = searchInput.value.trim();
+    if (q) {
+      const whId = warehouseFilter.value;
+      const cat = categoryFilter.value;
+      const hasMatchInSelection = allItems.some((item) => {
+        if (whId && getItemWarehouseId(item) !== whId) return false;
+        if (cat && (item.category || '').trim().toLowerCase() !== cat.toLowerCase()) return false;
+        return itemMatchesSearchText(item, q);
+      });
+      if (!hasMatchInSelection) {
+        searchInput.value = '';
+      }
+    }
+
+    loadFilteredItems();
+  };
+
   // Refreshes warehouses, global items summary, and current filtered item view
   const refreshAllData = async (silent = false) => {
+    const seq = ++filterRequestSeq;
     if (!silent) showBanner('Loading warehouse data...', 'info');
     renderLoadingTable();
 
@@ -357,6 +467,8 @@
       if (qs) requests.push(apiFetch(`/api/items${qs}`));
 
       const [whRes, allItemsRes, filteredRes] = await Promise.all(requests);
+      if (seq !== filterRequestSeq) return;
+
       warehouses = whRes.data;
       allItems = allItemsRes.data;
       visibleItems = filteredRes ? filteredRes.data : allItemsRes.data;
@@ -368,6 +480,7 @@
 
       if (!silent) hideBanner();
     } catch (err) {
+      if (seq !== filterRequestSeq) return;
       showBanner(err.message, 'error');
     }
   };
@@ -442,6 +555,9 @@
     document.getElementById('itemModalTitle').textContent = 'Add Item';
     document.getElementById('itemEditId').value = '';
     document.getElementById('itemForm').reset();
+    if (warehouseFilter.value) {
+      document.getElementById('itemWarehouseSelect').value = warehouseFilter.value;
+    }
     document.getElementById('itemSku').disabled = false;
     document.getElementById('itemSkuGroup').classList.remove('hidden');
     document.getElementById('itemQuantityGroup').classList.remove('hidden');
@@ -453,11 +569,7 @@
   const openEditItemModal = (item) => {
     document.getElementById('itemModalTitle').textContent = `Edit / Move Item (${item.sku})`;
     document.getElementById('itemEditId').value = item._id;
-    const whId =
-      item.warehouseId && typeof item.warehouseId === 'object'
-        ? item.warehouseId._id
-        : item.warehouseId;
-    document.getElementById('itemWarehouseSelect').value = whId;
+    document.getElementById('itemWarehouseSelect').value = getItemWarehouseId(item);
     document.getElementById('itemName').value = item.name;
     document.getElementById('itemCategory').value = item.category || '';
     document.getElementById('itemUnitPrice').value = String(item.unitPrice ?? 0);
@@ -603,21 +715,13 @@
   // Filter & Sort Event Listeners
   searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(loadFilteredItems, 250);
+    searchTimer = setTimeout(loadFilteredItems, 200);
   });
-  warehouseFilter.addEventListener('change', loadFilteredItems);
-  categoryFilter.addEventListener('change', loadFilteredItems);
+  warehouseFilter.addEventListener('change', handleDropdownFilterChange);
+  categoryFilter.addEventListener('change', handleDropdownFilterChange);
   sortSelect.addEventListener('change', loadFilteredItems);
   orderSelect.addEventListener('change', loadFilteredItems);
-
-  resetFiltersBtn.addEventListener('click', () => {
-    searchInput.value = '';
-    warehouseFilter.value = '';
-    categoryFilter.value = '';
-    sortSelect.value = 'name';
-    orderSelect.value = 'asc';
-    loadFilteredItems();
-  });
+  resetFiltersBtn.addEventListener('click', resetAllFilters);
 
   // Initial load: verify user session via GET /api/auth/me, then load data
   const init = async () => {

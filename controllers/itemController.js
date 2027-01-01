@@ -18,19 +18,39 @@ const countItemsInWarehouse = (warehouseId, excludeId) => {
 };
 
 // Builds MongoDB filter and sort objects from validated query parameters
-const buildQueryOptions = (query) => {
+const buildQueryOptions = async (query) => {
   const filter = {};
 
   if (query.warehouseId && query.warehouseId.trim()) {
     filter.warehouseId = query.warehouseId.trim();
   }
   if (query.category && query.category.trim()) {
-    filter.category = query.category.trim();
+    const safeCat = escapeRegex(query.category.trim());
+    filter.category = new RegExp(`^${safeCat}$`, 'i');
   }
   if (query.search && query.search.trim()) {
-    const safePattern = escapeRegex(query.search.trim());
-    const regex = new RegExp(safePattern, 'i');
-    filter.$or = [{ name: regex }, { sku: regex }];
+    // Multi-word case-insensitive search across item name, SKU, category, and warehouse name
+    const tokens = query.search.trim().split(/\s+/).filter(Boolean);
+    const andClauses = await Promise.all(
+      tokens.map(async (tok) => {
+        const regex = new RegExp(escapeRegex(tok), 'i');
+        const matchingWhIds = await Warehouse.find({
+          $or: [{ name: regex }, { location: regex }],
+        }).distinct('_id');
+
+        const orFields = [{ name: regex }, { sku: regex }, { category: regex }];
+        if (matchingWhIds.length > 0) {
+          orFields.push({ warehouseId: { $in: matchingWhIds } });
+        }
+        return { $or: orFields };
+      })
+    );
+
+    if (andClauses.length === 1) {
+      filter.$or = andClauses[0].$or;
+    } else if (andClauses.length > 1) {
+      filter.$and = andClauses;
+    }
   }
 
   const sortField = query.sort || 'name';
@@ -100,7 +120,7 @@ const createItem = async (req, res, next) => {
 // GET /api/items — supports warehouseId, category, search, sort, order; populates warehouse name
 const getItems = async (req, res, next) => {
   try {
-    const { filter, sortOption } = buildQueryOptions(req.query);
+    const { filter, sortOption } = await buildQueryOptions(req.query);
     const items = await Item.find(filter)
       .populate('warehouseId', 'name')
       .sort(sortOption);
@@ -116,30 +136,34 @@ const getItems = async (req, res, next) => {
 };
 
 // GET /api/items/export/csv — streams CSV using Mongoose cursor + custom Transform + stream.pipeline
-const exportItemsCsv = (req, res) => {
-  const { filter, sortOption } = buildQueryOptions(req.query);
+const exportItemsCsv = async (req, res, next) => {
+  try {
+    const { filter, sortOption } = await buildQueryOptions(req.query);
 
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="warehouse-items.csv"');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="warehouse-items.csv"');
 
-  const cursor = Item.find(filter)
-    .populate('warehouseId', 'name')
-    .sort(sortOption)
-    .cursor();
+    const cursor = Item.find(filter)
+      .populate('warehouseId', 'name')
+      .sort(sortOption)
+      .cursor();
 
-  const csvTransform = createItemCsvTransform();
+    const csvTransform = createItemCsvTransform();
 
-  pipeline(cursor, csvTransform, res, async (err) => {
-    if (err) {
-      if (err.code === 'ERR_STREAM_PREMATURE_CLOSE') return;
-      await logError(req, err);
-      if (!res.headersSent) {
-        res.status(500).json({ success: false, error: 'Failed to export CSV' });
-      } else {
-        res.end();
+    pipeline(cursor, csvTransform, res, async (err) => {
+      if (err) {
+        if (err.code === 'ERR_STREAM_PREMATURE_CLOSE') return;
+        await logError(req, err);
+        if (!res.headersSent) {
+          res.status(500).json({ success: false, error: 'Failed to export CSV' });
+        } else {
+          res.end();
+        }
       }
-    }
-  });
+    });
+  } catch (error) {
+    return next(error);
+  }
 };
 
 // GET /api/items/:id — returns a single item
