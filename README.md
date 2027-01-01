@@ -17,7 +17,7 @@ RESTful API and lightweight web dashboard built with **Node.js**, **Express**, *
 
 ## Business Rules
 
-- **Access Rule:** Only the `admin` role can add, update, or delete warehouses, and delete items (`403 Forbidden` for `storekeeper`). All warehouse and item routes require a valid JWT (`401 Unauthorized` without a token).
+- **Access Rule:** Only the `admin` role (our supervisor) can **remove stock**, add/update/delete warehouses, and delete items (`403 Forbidden` for `storekeeper`). A storekeeper can only add stock. Registering as `admin` requires the secret `ADMIN_KEY` from `.env` (`403` without it). All warehouse and item routes require a valid JWT (`401 Unauthorized` without a token).
 - **Data Rule:** Item `quantity` can never go negative and every `sku` must be unique (`409 Conflict` on duplicate SKU). Stock updates (`PATCH /api/items/:id/stock`) use an atomic `findOneAndUpdate` with `$inc` and a `$gte` guard so stock never drops below `0`.
 - **Limit Rule:** A warehouse can hold at most **5 items** (`MAX_ITEMS_PER_WAREHOUSE = 5`). Adding a 6th item or moving an item into a full warehouse returns `400 Bad Request`. Warehouses that still contain items cannot be deleted (`400 Bad Request`).
 
@@ -49,7 +49,7 @@ lg9-brief33-warehouse-inventory/
 │   ├── css/style.css
 │   └── js/ (auth.js, dashboard.js)
 ├── postman/
-│   └── warehouse.postman_collection.json  # Automated 42-request Postman/Newman suite
+│   └── warehouse.postman_collection.json  # Automated 45-request Postman/Newman suite
 ├── server.js                              # Express entry point
 ├── package.json
 ├── .env.example
@@ -67,6 +67,7 @@ lg9-brief33-warehouse-inventory/
    PORT=5000
    MONGO_URI=your_mongodb_connection_string
    JWT_SECRET=your_random_secret_key
+   ADMIN_KEY=your_secret_admin_key
    NODE_ENV=development
    ```
 3. **Start the server:**
@@ -77,14 +78,15 @@ lg9-brief33-warehouse-inventory/
 
 4. **Run automated Postman tests with Newman:**
    ```bash
-   npx newman@6.2.1 run postman/warehouse.postman_collection.json
+   npx newman@6.2.1 run postman/warehouse.postman_collection.json --env-var adminKey=YOUR_ADMIN_KEY
    ```
+   Use the same value as `ADMIN_KEY` in your `.env`.
 
 ## API Endpoints
 
 | Method | Endpoint | Auth / Role | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a user (`storekeeper` by default, or `admin`) |
+| `POST` | `/api/auth/register` | Public | Register a user (`storekeeper` by default; `admin` needs the secret `adminKey`) |
 | `POST` | `/api/auth/login` | Public | Login and receive a JWT Bearer token |
 | `GET` | `/api/auth/me` | Authenticated | Return logged-in user details |
 | `GET` | `/api/warehouses` | Authenticated | List all warehouses with item counts |
@@ -96,7 +98,7 @@ lg9-brief33-warehouse-inventory/
 | `GET` | `/api/items/:id` | Authenticated | Get a single item by ID |
 | `POST` | `/api/items` | Authenticated | Add an item (**Limit Rule**: max 5/warehouse, **Data Rule**) |
 | `PUT` | `/api/items/:id` | Authenticated | Update item details or move warehouse (**Limit Rule**) |
-| `PATCH` | `/api/items/:id/stock` | Authenticated | Atomically add/remove stock (**Data Rule**: never `< 0`) |
+| `PATCH` | `/api/items/:id/stock` | Authenticated | Add stock (anyone) / remove stock (**admin only**), never `< 0` (**Access + Data Rule**) |
 | `DELETE` | `/api/items/:id` | Admin | Delete an item (**Access Rule**) |
 
 ## Screenshots
