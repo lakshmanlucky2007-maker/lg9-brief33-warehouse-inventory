@@ -32,6 +32,11 @@ function switchTab(mode) {
 tabLogin.addEventListener('click', () => switchTab('login'));
 tabRegister.addEventListener('click', () => switchTab('register'));
 
+// Show the Admin Key box only when Admin role is selected
+document.getElementById('regRole').addEventListener('change', (e) => {
+  document.getElementById('adminKeyWrap').classList.toggle('hidden', e.target.value !== 'admin');
+});
+
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('loginEmail').value.trim();
@@ -63,12 +68,13 @@ registerForm.addEventListener('submit', async (e) => {
   const email = document.getElementById('regEmail').value.trim();
   const password = document.getElementById('regPassword').value;
   const role = document.getElementById('regRole').value;
+  const adminKey = document.getElementById('regAdminKey').value;
 
   try {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, email, password, role, adminKey }),
     });
     const data = await res.json();
 
@@ -80,6 +86,7 @@ registerForm.addEventListener('submit', async (e) => {
     document.getElementById('loginEmail').value = email;
     showAlert('Account created! Please sign in.', 'success');
     registerForm.reset();
+    document.getElementById('adminKeyWrap').classList.add('hidden');
   } catch (err) {
     showAlert('Unable to reach server.');
   }

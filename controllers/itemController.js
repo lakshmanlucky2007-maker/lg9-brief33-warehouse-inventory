@@ -205,7 +205,7 @@ const updateItem = async (req, res, next) => {
   }
 };
 
-// PATCH /api/items/:id/stock (Enforces Data Rule atomically: stock never goes below 0)
+// PATCH /api/items/:id/stock (Access Rule: only admin removes stock; Data Rule: stock never below 0)
 const adjustStock = async (req, res, next) => {
   try {
     const parsedChange = Number(req.body.change);
@@ -213,6 +213,14 @@ const adjustStock = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Stock change must be a non-zero integer.',
+      });
+    }
+
+    // Access Rule: only supervisors (admin) can remove stock
+    if (parsedChange < 0 && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only supervisors (admin) can remove stock.',
       });
     }
 

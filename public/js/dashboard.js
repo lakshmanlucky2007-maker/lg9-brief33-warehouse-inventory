@@ -400,6 +400,12 @@ function openStockModal(item) {
   document.getElementById('stockItemId').value = item._id;
   document.getElementById('stockItemInfo').textContent = `${item.name} (${item.sku}) — Current stock: ${item.quantity}`;
   document.getElementById('stockChange').value = '';
+  // Access Rule hint: only supervisors (admin) can remove stock
+  const isAdmin = currentUser.role === 'admin';
+  document.getElementById('stockChangeLabel').textContent = isAdmin
+    ? 'Change (+ to add, - to remove) *'
+    : 'Units to add (only supervisors can remove stock) *';
+  document.getElementById('stockChange').min = isAdmin ? '' : '1';
   document.getElementById('stockModal').classList.remove('hidden');
 }
 

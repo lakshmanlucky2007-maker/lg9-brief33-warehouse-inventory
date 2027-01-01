@@ -5,7 +5,7 @@ const User = require('../models/User');
 // POST /api/auth/register
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, adminKey } = req.body;
 
     if (
       typeof name !== 'string' ||
@@ -28,6 +28,18 @@ const register = async (req, res, next) => {
       });
     }
 
+    // Only supervisors who know the secret ADMIN_KEY can register as admin
+    let userRole = 'storekeeper';
+    if (role === 'admin') {
+      if (!process.env.ADMIN_KEY || adminKey !== process.env.ADMIN_KEY) {
+        return res.status(403).json({
+          success: false,
+          message: 'Invalid admin key. Only supervisors can register as admin.',
+        });
+      }
+      userRole = 'admin';
+    }
+
     const cleanEmail = email.trim().toLowerCase();
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
@@ -44,7 +56,7 @@ const register = async (req, res, next) => {
       name: name.trim(),
       email: cleanEmail,
       password: hashedPassword,
-      role: role === 'admin' ? 'admin' : 'storekeeper',
+      role: userRole,
     });
 
     res.status(201).json({
