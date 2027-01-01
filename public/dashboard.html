@@ -3,83 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard | Secure Warehouse Inventory (LG9)</title>
+  <title>Dashboard | Warehouse Inventory (LG9)</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="navbar-inner">
+  <header class="topbar">
+    <div class="container topbar-inner">
       <div>
-        <div class="brand-title">Secure Warehouse Inventory</div>
-        <div class="brand-sub">LG9 &ndash; Brief 33 &bull; Access, Data &amp; Limit Rules</div>
+        <h1>Warehouse Inventory</h1>
+        <p class="subtitle">LG9 &ndash; Brief 33 &bull; Access, Data &amp; Limit Rules</p>
       </div>
       <div class="user-bar">
-        <span class="user-name" id="userNameDisplay">Loading...</span>
-        <span class="role-badge" id="userRoleDisplay">-</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="logoutBtn">Logout</button>
+        <span id="userName" class="user-name">Loading...</span>
+        <span id="userRole" class="badge">USER</span>
+        <button type="button" id="logoutBtn" class="btn btn-outline btn-sm">Logout</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <div id="statusBanner" class="alert hidden" role="status"></div>
+  <main class="container main-content">
+    <div id="pageAlert" class="alert hidden"></div>
 
     <!-- Summary Cards -->
-    <section class="stats-grid" aria-label="Inventory summary">
+    <section class="stats-grid">
       <div class="stat-card">
-        <div class="stat-label">Total Warehouses</div>
-        <div class="stat-value" id="totalWarehousesStat">0</div>
+        <span class="stat-label">Total Warehouses</span>
+        <strong id="statWarehouses">0</strong>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Total Items</div>
-        <div class="stat-value" id="totalItemsStat">0</div>
+        <span class="stat-label">Total Items</span>
+        <strong id="statItems">0</strong>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Total Stock Units</div>
-        <div class="stat-value" id="totalStockStat">0</div>
+        <span class="stat-label">Total Stock Units</span>
+        <strong id="statStock">0</strong>
       </div>
     </section>
 
     <!-- Warehouses Section -->
-    <section class="section-card">
-      <div class="section-header">
-        <h2>Warehouses (Max 5 Items Each)</h2>
-        <div class="section-actions">
-          <button type="button" class="btn btn-primary btn-sm hidden" id="openAddWarehouseBtn">+ Add Warehouse</button>
-        </div>
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Warehouses (Limit: Max 5 Items Each)</h2>
+        <button type="button" id="addWarehouseBtn" class="btn btn-primary btn-sm hidden">+ Add Warehouse</button>
       </div>
-      <div id="warehousesContainer" class="warehouse-grid"></div>
+      <div id="warehouseGrid" class="warehouse-grid"></div>
     </section>
 
     <!-- Items Section -->
-    <section class="section-card">
-      <div class="section-header">
+    <section class="panel">
+      <div class="panel-header">
         <h2>Inventory Items</h2>
-        <div class="section-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
-          <button type="button" class="btn btn-primary btn-sm" id="openAddItemBtn">+ Add Item</button>
-        </div>
+        <button type="button" id="addItemBtn" class="btn btn-primary btn-sm">+ Add Item</button>
       </div>
 
-      <div class="filter-bar">
-        <input type="search" id="searchInput" placeholder="Search name, SKU, category or warehouse..." aria-label="Search items" />
-        <select id="warehouseFilter" aria-label="Filter by warehouse">
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="Search by item name or SKU..." />
+        <select id="warehouseFilter">
           <option value="">All Warehouses</option>
         </select>
-        <select id="categoryFilter" aria-label="Filter by category">
+        <select id="categoryFilter">
           <option value="">All Categories</option>
         </select>
-        <select id="sortSelect" aria-label="Sort field">
-          <option value="name">Sort: Name</option>
-          <option value="quantity">Sort: Quantity</option>
-          <option value="unitPrice">Sort: Unit Price</option>
-          <option value="createdAt">Sort: Created Date</option>
-        </select>
-        <select id="orderSelect" aria-label="Sort order">
-          <option value="asc">Ascending</option>
-          <option value="desc">Descending</option>
-        </select>
-        <button type="button" class="btn btn-secondary btn-sm" id="resetFiltersBtn">Reset</button>
+        <button type="button" id="resetBtn" class="btn btn-outline btn-sm">Reset</button>
       </div>
 
       <div class="table-wrap">
@@ -90,121 +75,95 @@
               <th>Name</th>
               <th>Category</th>
               <th>Warehouse</th>
-              <th>Quantity</th>
+              <th>Stock</th>
               <th>Unit Price</th>
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody id="itemsTableBody"></tbody>
+          <tbody id="itemsBody"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <!-- Warehouse Create / Edit Modal (Admin only) -->
-  <div id="warehouseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="warehouseModalTitle">Add Warehouse</h3>
-        <button type="button" class="close-btn" data-close-modal="warehouseModal">&times;</button>
-      </div>
-      <div id="warehouseModalError" class="alert error hidden"></div>
-      <form id="warehouseForm">
-        <input type="hidden" id="warehouseEditId" />
-        <div class="form-group">
-          <label for="whName">Warehouse Name *</label>
-          <input type="text" id="whName" required placeholder="e.g. Central Store A" />
-        </div>
-        <div class="form-group">
-          <label for="whLocation">Location *</label>
-          <input type="text" id="whLocation" required placeholder="e.g. Block B, Ground Floor" />
-        </div>
-        <div class="form-group">
-          <label for="whManagerName">Manager Name</label>
-          <input type="text" id="whManagerName" placeholder="Optional" />
-        </div>
-        <div class="form-group">
-          <label for="whManagerEmail">Manager Email</label>
-          <input type="email" id="whManagerEmail" placeholder="Optional" />
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close-modal="warehouseModal">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="warehouseSaveBtn">Save Warehouse</button>
+  <!-- Warehouse Modal (Admin) -->
+  <div id="warehouseModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="warehouseModalTitle">Add Warehouse</h3>
+      <form id="warehouseForm" class="form">
+        <input type="hidden" id="whId" />
+        <label>
+          <span>Warehouse Name *</span>
+          <input type="text" id="whName" required />
+        </label>
+        <label>
+          <span>Location *</span>
+          <input type="text" id="whLocation" required />
+        </label>
+        <label>
+          <span>Manager Name</span>
+          <input type="text" id="whManager" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="warehouseModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Item Create / Edit Modal -->
-  <div id="itemModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="itemModalTitle">Add Item</h3>
-        <button type="button" class="close-btn" data-close-modal="itemModal">&times;</button>
-      </div>
-      <div id="itemModalError" class="alert error hidden"></div>
-      <form id="itemForm">
-        <input type="hidden" id="itemEditId" />
-        <div class="form-group">
-          <label for="itemWarehouseSelect">Warehouse *</label>
-          <select id="itemWarehouseSelect" required></select>
-        </div>
-        <div class="form-group" id="itemSkuGroup">
-          <label for="itemSku">SKU *</label>
-          <input type="text" id="itemSku" placeholder="e.g. ELEC-101" required />
-          <div class="hint-text" id="itemSkuHint">Unique item code (stored in uppercase).</div>
-        </div>
-        <div class="form-group">
-          <label for="itemName">Item Name *</label>
-          <input type="text" id="itemName" placeholder="e.g. Digital Multimeter" required />
-        </div>
-        <div class="form-group">
-          <label for="itemCategory">Category</label>
+  <!-- Item Modal -->
+  <div id="itemModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="itemModalTitle">Add Item</h3>
+      <form id="itemForm" class="form">
+        <input type="hidden" id="itemId" />
+        <label>
+          <span>Warehouse *</span>
+          <select id="itemWarehouse" required></select>
+        </label>
+        <label id="skuFieldWrap">
+          <span>SKU *</span>
+          <input type="text" id="itemSku" placeholder="e.g. ELEC-105" />
+        </label>
+        <label>
+          <span>Item Name *</span>
+          <input type="text" id="itemName" required />
+        </label>
+        <label>
+          <span>Category</span>
           <input type="text" id="itemCategory" placeholder="e.g. Electronics" />
-        </div>
-        <div class="form-group" id="itemQuantityGroup">
-          <label for="itemQuantity">Initial Quantity *</label>
-          <input type="number" id="itemQuantity" min="0" step="1" value="0" required />
-        </div>
-        <div class="form-group">
-          <label for="itemUnitPrice">Unit Price</label>
-          <input type="number" id="itemUnitPrice" min="0" step="0.01" value="0" required />
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close-modal="itemModal">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="itemSaveBtn">Save Item</button>
+        </label>
+        <label id="qtyFieldWrap">
+          <span>Initial Quantity *</span>
+          <input type="number" id="itemQty" min="0" step="1" value="10" />
+        </label>
+        <label>
+          <span>Unit Price (&#8377;)</span>
+          <input type="number" id="itemPrice" min="0" step="0.01" value="0" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="itemModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Adjust Stock Modal -->
-  <div id="stockModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Adjust Stock</h3>
-        <button type="button" class="close-btn" data-close-modal="stockModal">&times;</button>
-      </div>
-      <div id="stockModalError" class="alert error hidden"></div>
-      <form id="stockForm">
+  <!-- Stock Modal -->
+  <div id="stockModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Adjust Stock</h3>
+      <p id="stockItemInfo" class="muted"></p>
+      <form id="stockForm" class="form">
         <input type="hidden" id="stockItemId" />
-        <div class="form-group">
-          <label>Selected Item</label>
-          <div id="stockItemSummary" class="hint-text"></div>
-        </div>
-        <div class="form-group">
-          <label for="stockChangeInput">Stock Change (positive to add, negative to remove) *</label>
-          <input type="number" id="stockChangeInput" step="1" placeholder="e.g. 5 or -3" required />
-          <div class="quick-stock-btns">
-            <button type="button" class="btn btn-secondary btn-sm" data-delta="5">+5</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-delta="1">+1</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-delta="-1">-1</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-delta="-5">-5</button>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close-modal="stockModal">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="stockSaveBtn">Update Stock</button>
+        <label>
+          <span>Change (+ to add, - to remove) *</span>
+          <input type="number" id="stockChange" step="1" placeholder="e.g. 5 or -3" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="stockModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Stock</button>
         </div>
       </form>
     </div>

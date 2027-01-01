@@ -1,6 +1,4 @@
-// User model with role ('admin' | 'storekeeper') and bcrypt password hashing
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema(
   {
@@ -15,7 +13,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'],
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
     },
     password: {
       type: String,
@@ -25,19 +23,11 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['admin', 'storekeeper'],
+      enum: ['storekeeper', 'admin'],
       default: 'storekeeper',
     },
   },
   { timestamps: true }
 );
-
-// Hash password automatically before saving when created or modified
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  return next();
-});
 
 module.exports = mongoose.model('User', userSchema);

@@ -1,28 +1,23 @@
-// Routes for /api/warehouses — all require login; create/update/delete require admin
 const express = require('express');
 const {
-  createWarehouse,
-  getWarehouses,
+  addWarehouse,
+  getAllWarehouses,
   getWarehouseById,
   updateWarehouse,
   deleteWarehouse,
 } = require('../controllers/warehouseController');
-const { protect, authorizeRoles } = require('../middleware/authMiddleware');
-const { validateWarehouse, validateWarehouseUpdate } = require('../middleware/validateRequest');
+const authenticateToken = require('../middlewares/authenticateToken');
+const authorizeRole = require('../middlewares/authorizeRole');
 
 const router = express.Router();
 
-router.use(protect);
+router.use(authenticateToken);
 
-router
-  .route('/')
-  .get(getWarehouses)
-  .post(authorizeRoles('admin'), validateWarehouse, createWarehouse);
+router.get('/', getAllWarehouses);
+router.get('/:id', getWarehouseById);
 
-router
-  .route('/:id')
-  .get(getWarehouseById)
-  .put(authorizeRoles('admin'), validateWarehouseUpdate, updateWarehouse)
-  .delete(authorizeRoles('admin'), deleteWarehouse);
+router.post('/', authorizeRole('admin'), addWarehouse);
+router.put('/:id', authorizeRole('admin'), updateWarehouse);
+router.delete('/:id', authorizeRole('admin'), deleteWarehouse);
 
 module.exports = router;

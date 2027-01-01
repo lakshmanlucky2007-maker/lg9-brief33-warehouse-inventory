@@ -3,55 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login | Secure Warehouse Inventory (LG9)</title>
+  <title>Login | Warehouse Inventory (LG9)</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body>
-  <main class="auth-page">
-    <div class="auth-card">
-      <div class="auth-header">
-        <h1>Secure Warehouse Inventory</h1>
-        <p>LG9 &ndash; Brief 33 Management System</p>
-      </div>
-
-      <div class="tab-row" role="tablist">
-        <button type="button" class="tab-btn active" id="tabLogin">Login</button>
-        <button type="button" class="tab-btn" id="tabRegister">Register</button>
-      </div>
-
-      <div id="authMessage" class="alert hidden" role="alert"></div>
-
-      <!-- Login Form -->
-      <form id="loginForm" novalidate>
-        <div class="form-group">
-          <label for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email" />
-        </div>
-        <div class="form-group">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" placeholder="Enter password" required autocomplete="current-password" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In</button>
-      </form>
-
-      <!-- Register Form (creates Storekeeper) -->
-      <form id="registerForm" class="hidden" novalidate>
-        <div class="form-group">
-          <label for="regName">Full Name</label>
-          <input type="text" id="regName" placeholder="Enter your name" required autocomplete="name" />
-        </div>
-        <div class="form-group">
-          <label for="regEmail">Email</label>
-          <input type="email" id="regEmail" placeholder="you@example.com" required autocomplete="email" />
-        </div>
-        <div class="form-group">
-          <label for="regPassword">Password</label>
-          <input type="password" id="regPassword" placeholder="At least 6 characters" minlength="6" required autocomplete="new-password" />
-          <div class="hint-text">New accounts are registered with the storekeeper role.</div>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="registerSubmitBtn">Create Storekeeper Account</button>
-      </form>
+<body class="auth-body">
+  <main class="auth-card">
+    <div class="auth-header">
+      <span class="kicker">LG9 &bull; BRIEF 33</span>
+      <h1>Warehouse Inventory</h1>
+      <p>Node.js &bull; Express &bull; MongoDB &bull; JWT</p>
     </div>
+
+    <div class="tabs">
+      <button type="button" id="tabLogin" class="tab active">Login</button>
+      <button type="button" id="tabRegister" class="tab">Register</button>
+    </div>
+
+    <div id="authAlert" class="alert hidden"></div>
+
+    <!-- Login Form -->
+    <form id="loginForm" class="form">
+      <label>
+        <span>Email</span>
+        <input type="email" id="loginEmail" placeholder="you@example.com" required />
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" id="loginPassword" placeholder="Minimum 6 characters" required />
+      </label>
+      <button type="submit" id="loginBtn" class="btn btn-primary full">Sign In</button>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" class="form hidden">
+      <label>
+        <span>Full Name</span>
+        <input type="text" id="regName" placeholder="Your full name" required />
+      </label>
+      <label>
+        <span>Email</span>
+        <input type="email" id="regEmail" placeholder="you@example.com" required />
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" id="regPassword" placeholder="At least 6 characters" minlength="6" required />
+      </label>
+      <label>
+        <span>Role</span>
+        <select id="regRole">
+          <option value="storekeeper">Storekeeper (Standard Staff)</option>
+          <option value="admin">Admin (Supervisor)</option>
+        </select>
+      </label>
+      <button type="submit" id="registerBtn" class="btn btn-primary full">Create Account</button>
+    </form>
   </main>
 
   <script src="/js/auth.js"></script>

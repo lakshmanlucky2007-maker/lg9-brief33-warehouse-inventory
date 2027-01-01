@@ -1,4 +1,3 @@
-// Warehouse model: stores warehouse name, location, and optional manager info
 const mongoose = require('mongoose');
 
 const warehouseSchema = new mongoose.Schema(
@@ -11,7 +10,7 @@ const warehouseSchema = new mongoose.Schema(
     },
     location: {
       type: String,
-      required: [true, 'Location is required'],
+      required: [true, 'Warehouse location is required'],
       trim: true,
     },
     managerName: {
@@ -21,8 +20,8 @@ const warehouseSchema = new mongoose.Schema(
     },
     managerEmail: {
       type: String,
-      trim: true,
       lowercase: true,
+      trim: true,
       default: '',
     },
   },

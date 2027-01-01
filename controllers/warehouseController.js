@@ -1,121 +1,123 @@
-// CRUD handlers for Warehouses (admin writes, any logged-in user reads)
 const Warehouse = require('../models/Warehouse');
 const Item = require('../models/Item');
 
-// POST /api/warehouses (admin only)
-const createWarehouse = async (req, res, next) => {
+// POST /api/warehouses (Admin only - Access Rule)
+const addWarehouse = async (req, res, next) => {
   try {
-    const name = req.body.name.trim();
-    const location = req.body.location.trim();
-    const managerName = req.body.managerName ? req.body.managerName.trim() : '';
-    const managerEmail = req.body.managerEmail ? req.body.managerEmail.trim().toLowerCase() : '';
+    const { name, location, managerName, managerEmail } = req.body;
 
-    const existing = await Warehouse.findOne({ name });
-    if (existing) {
-      return res.status(409).json({
+    if (
+      typeof name !== 'string' ||
+      typeof location !== 'string' ||
+      !name.trim() ||
+      !location.trim()
+    ) {
+      return res.status(400).json({
         success: false,
-        error: 'Warehouse name already exists',
+        message: 'Warehouse name and location are required.',
       });
     }
 
     const warehouse = await Warehouse.create({
-      name,
-      location,
-      managerName,
-      managerEmail,
+      name: name.trim(),
+      location: location.trim(),
+      managerName: typeof managerName === 'string' ? managerName.trim() : '',
+      managerEmail: typeof managerEmail === 'string' ? managerEmail.trim().toLowerCase() : '',
     });
 
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
+      message: 'Warehouse added successfully.',
       data: warehouse,
     });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };
 
-// GET /api/warehouses (any authenticated user)
-const getWarehouses = async (req, res, next) => {
+// GET /api/warehouses
+const getAllWarehouses = async (req, res, next) => {
   try {
-    const [warehouses, counts] = await Promise.all([
-      Warehouse.find().sort({ name: 1 }).lean(),
-      Item.aggregate([{ $group: { _id: '$warehouseId', count: { $sum: 1 } } }]),
-    ]);
+    const warehouses = await Warehouse.find().sort({ name: 1 });
+    const data = await Promise.all(
+      warehouses.map(async (wh) => ({
+        ...wh.toObject(),
+        itemCount: await Item.countDocuments({ warehouseId: wh._id }),
+      }))
+    );
 
-    const countMap = new Map(counts.map((entry) => [String(entry._id), entry.count]));
-    const data = warehouses.map((wh) => ({
-      ...wh,
-      itemCount: countMap.get(String(wh._id)) || 0,
-    }));
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       count: data.length,
       data,
     });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };
 
-// GET /api/warehouses/:id (any authenticated user)
+// GET /api/warehouses/:id
 const getWarehouseById = async (req, res, next) => {
-  try {
-    const warehouse = await Warehouse.findById(req.params.id).lean();
-    if (!warehouse) {
-      return res.status(404).json({
-        success: false,
-        error: 'Warehouse not found',
-      });
-    }
-
-    const itemCount = await Item.countDocuments({ warehouseId: warehouse._id });
-
-    return res.status(200).json({
-      success: true,
-      data: { ...warehouse, itemCount },
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-// PUT /api/warehouses/:id (admin only)
-const updateWarehouse = async (req, res, next) => {
   try {
     const warehouse = await Warehouse.findById(req.params.id);
     if (!warehouse) {
       return res.status(404).json({
         success: false,
-        error: 'Warehouse not found',
+        message: 'Warehouse not found.',
       });
     }
 
-    const { name, location, managerName, managerEmail } = req.body;
-    if (name !== undefined) warehouse.name = name.trim();
-    if (location !== undefined) warehouse.location = location.trim();
-    if (managerName !== undefined) warehouse.managerName = managerName.trim();
-    if (managerEmail !== undefined) warehouse.managerEmail = managerEmail.trim().toLowerCase();
-
-    await warehouse.save();
-
-    return res.status(200).json({
+    const itemCount = await Item.countDocuments({ warehouseId: warehouse._id });
+    res.status(200).json({
       success: true,
-      data: warehouse,
+      data: { ...warehouse.toObject(), itemCount },
     });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };
 
-// DELETE /api/warehouses/:id (admin only; blocked if warehouse still holds items)
+// PUT /api/warehouses/:id (Admin only - Access Rule)
+const updateWarehouse = async (req, res, next) => {
+  try {
+    const updates = {};
+    if (typeof req.body.name === 'string') updates.name = req.body.name.trim();
+    if (typeof req.body.location === 'string') updates.location = req.body.location.trim();
+    if (typeof req.body.managerName === 'string') updates.managerName = req.body.managerName.trim();
+    if (typeof req.body.managerEmail === 'string') {
+      updates.managerEmail = req.body.managerEmail.trim().toLowerCase();
+    }
+
+    const warehouse = await Warehouse.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!warehouse) {
+      return res.status(404).json({
+        success: false,
+        message: 'Warehouse not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Warehouse updated successfully.',
+      data: warehouse,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE /api/warehouses/:id (Admin only - Access Rule)
 const deleteWarehouse = async (req, res, next) => {
   try {
     const warehouse = await Warehouse.findById(req.params.id);
     if (!warehouse) {
       return res.status(404).json({
         success: false,
-        error: 'Warehouse not found',
+        message: 'Warehouse not found.',
       });
     }
 
@@ -123,24 +125,23 @@ const deleteWarehouse = async (req, res, next) => {
     if (itemCount > 0) {
       return res.status(400).json({
         success: false,
-        error: 'Cannot delete warehouse while it still contains items',
+        message: 'Cannot delete warehouse while it still contains items.',
       });
     }
 
     await warehouse.deleteOne();
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      message: 'Warehouse deleted',
+      message: 'Warehouse deleted successfully.',
     });
   } catch (error) {
-    return next(error);
+    next(error);
   }
 };
 
 module.exports = {
-  createWarehouse,
-  getWarehouses,
+  addWarehouse,
+  getAllWarehouses,
   getWarehouseById,
   updateWarehouse,
   deleteWarehouse,

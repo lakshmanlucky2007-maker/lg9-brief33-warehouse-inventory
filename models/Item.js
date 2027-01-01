@@ -1,4 +1,3 @@
-// Item model: links each inventory item (unique SKU, non-negative stock) to a Warehouse and creator User
 const mongoose = require('mongoose');
 
 const itemSchema = new mongoose.Schema(
@@ -27,13 +26,9 @@ const itemSchema = new mongoose.Schema(
     },
     quantity: {
       type: Number,
-      required: true,
-      min: [0, 'Data Rule: quantity cannot be negative'],
+      required: [true, 'Quantity is required'],
+      min: [0, 'Stock cannot be negative'],
       default: 0,
-      validate: {
-        validator: Number.isInteger,
-        message: 'Quantity must be a whole number',
-      },
     },
     unitPrice: {
       type: Number,

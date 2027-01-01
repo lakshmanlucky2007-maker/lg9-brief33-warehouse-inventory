@@ -1,12 +1,11 @@
 {
   "name": "lg9-brief33-warehouse-inventory",
   "version": "1.0.0",
-  "description": "Secure Warehouse Inventory Management System (LG9 - Brief 33)",
+  "description": "LG9 - Brief 33: Warehouse Inventory REST API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
-    "seed:admin": "node scripts/seedAdmin.js"
+    "dev": "nodemon server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
